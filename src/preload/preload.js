@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("collarAPI", {
   getBootstrap: () => ipcRenderer.invoke("collar:get-bootstrap"),
   setIgnoreMouseEvents: (ignore, forward = true) =>
     ipcRenderer.send("collar:set-ignore-mouse", { ignore, forward }),
+  setPetBounds: (bounds) => ipcRenderer.send("collar:set-pet-bounds", bounds),
   openContextMenu: () => ipcRenderer.send("collar:open-context-menu"),
   savePosition: (pos) => ipcRenderer.send("collar:save-position", pos),
   toggleMiniMode: () => ipcRenderer.invoke("collar:toggle-mini-mode"),

@@ -144,19 +144,44 @@ function syncBubbleWindow() {
   }
 }
 
+function computePetWindowDimensions() {
+  const theme = getActiveTheme();
+  const base =
+    prefs.miniMode && !stateMachine.getSnapshot().isAgentBusy
+      ? theme?.miniSize || 124
+      : theme?.defaultSize || 168;
+  const petSize = Math.round(base * (prefs.scale || 1.0));
+  const winW = Math.max(264, petSize + 96);
+  const padTop = 52;
+  const winH = petSize + padTop;
+  return { petSize, winW, winH, padTop };
+}
+
 function createPetWindow() {
   const wa = getWorkArea();
+  const { petSize, winW, winH, padTop } = computePetWindowDimensions();
+  const catX = prefs.lastPosition ? prefs.lastPosition.x : wa.width - petSize - 80;
+  const catY = prefs.lastPosition
+    ? prefs.lastPosition.y
+    : wa.height - petSize + (prefs.bottomOffset ?? 6);
+  const initX = Math.round(wa.x + catX - (winW - petSize) / 2);
+  const initY = Math.round(wa.y + catY - padTop);
+
   petWindow = new BrowserWindow({
-    x: wa.x,
-    y: wa.y,
-    width: wa.width,
-    height: wa.height,
+    x: initX,
+    y: initY,
+    width: winW,
+    height: winH,
     transparent: true,
     frame: false,
+    thickFrame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
     movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
     hasShadow: false,
     focusable: false,
     backgroundColor: "#00000000",
@@ -172,7 +197,7 @@ function createPetWindow() {
     petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     petWindow.setAlwaysOnTop(true, "floating");
   } else {
-    petWindow.setAlwaysOnTop(true, "screen-saver");
+    petWindow.setAlwaysOnTop(true, "pop-up-menu");
   }
 
   petWindow.setIgnoreMouseEvents(true, { forward: true });
@@ -192,9 +217,13 @@ function createBubbleWindow() {
     height: 156,
     transparent: true,
     frame: false,
+    thickFrame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
     hasShadow: false,
     show: false,
     backgroundColor: "#00000000",
@@ -325,14 +354,19 @@ function buildContextMenu() {
 
 function refreshTrayMenu() {
   if (!tray) return;
-  tray.setToolTip(`${prefs.petName} — Desktop Pet`);
-  tray.setContextMenu(buildContextMenu());
+  // Defer menu rebuild slightly so Windows finishes closing the current tray menu first
+  setImmediate(() => {
+    if (!tray) return;
+    tray.setToolTip(`${prefs.petName} — Desktop Pet`);
+    tray.setContextMenu(buildContextMenu());
+  });
 }
 
 function createTray() {
   const icon = nativeImage.createFromPath(getIconPath("tray.png"));
   tray = new Tray(icon.resize({ width: 20, height: 20 }));
-  refreshTrayMenu();
+  tray.setToolTip(`${prefs.petName} — Desktop Pet`);
+  tray.setContextMenu(buildContextMenu());
   tray.on("double-click", () => openSettingsWindow());
 }
 
@@ -371,9 +405,25 @@ function registerIpc() {
     }
   });
 
+  ipcMain.on("collar:set-pet-bounds", (_event, bounds) => {
+    if (petWindow && !petWindow.isDestroyed() && bounds) {
+      petWindow.setBounds({
+        x: Math.round(bounds.x),
+        y: Math.round(bounds.y),
+        width: Math.max(100, Math.round(bounds.width)),
+        height: Math.max(100, Math.round(bounds.height)),
+      });
+    }
+  });
+
   ipcMain.on("collar:open-context-menu", () => {
     if (petWindow && !petWindow.isDestroyed()) {
-      buildContextMenu().popup({ window: petWindow });
+      const menu = buildContextMenu();
+      if (process.platform === "darwin") {
+        menu.popup({ window: petWindow });
+      } else {
+        menu.popup();
+      }
     }
   });
 
@@ -488,7 +538,6 @@ if (!gotLock) {
     screen.on("display-metrics-changed", () => {
       const wa = getWorkArea();
       if (petWindow && !petWindow.isDestroyed()) {
-        petWindow.setBounds(wa);
         petWindow.webContents.send("collar:display-metrics", wa);
       }
       syncBubbleWindow();

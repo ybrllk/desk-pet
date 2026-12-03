@@ -12,11 +12,13 @@
   let snapshot = boot.snapshot;
   let workArea = boot.workArea || { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
 
+  const PAD_TOP = 52;
   const spriteCache = new Map();
   let lastIgnore = true;
-  let dragStartMouse = null;
+  let dragStartScreen = null;
   let dragMoved = false;
-  let lastMouse = null;
+  let lastScreen = null;
+  let lastWinBounds = { x: null, y: null, width: null, height: null };
   let lastTime = performance.now();
   let animTime = 0;
   let particles = [];
@@ -38,6 +40,24 @@
     x: prefs.lastPosition ? prefs.lastPosition.x : workArea.width - initSize - 80,
     y: prefs.lastPosition ? prefs.lastPosition.y : workArea.height - initSize + (prefs.bottomOffset ?? 6),
   });
+
+  function syncWindowPosition(physX, physY) {
+    const size = canvas.width;
+    const winW = Math.max(264, size + 96);
+    const winH = size + PAD_TOP;
+    const winX = Math.round(workArea.x + physX - (winW - size) / 2);
+    const winY = Math.round(workArea.y + physY - PAD_TOP);
+
+    if (
+      winX !== lastWinBounds.x ||
+      winY !== lastWinBounds.y ||
+      winW !== lastWinBounds.width ||
+      winH !== lastWinBounds.height
+    ) {
+      lastWinBounds = { x: winX, y: winY, width: winW, height: winH };
+      window.collarAPI.setPetBounds(lastWinBounds);
+    }
+  }
 
   function preloadThemeSprites(t) {
     if (!t || t.renderMode !== "sprites") return;
@@ -132,7 +152,6 @@
   }
 
   function drawMicroEffects(state, size, tSec) {
-    // Floating hearts / sparks
     particles = particles.filter((p) => p.life > 0);
     for (const p of particles) {
       p.x += p.vx;
@@ -141,7 +160,6 @@
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;
-      // Cute 5x4 pixel heart
       const s = Math.max(2, Math.round(size / 56));
       const hx = Math.round(p.x);
       const hy = Math.round(p.y);
@@ -152,7 +170,6 @@
       ctx.restore();
     }
 
-    // Subtle animated glow ring for typing / alert / juggling
     if (state === "typing") {
       const glow = 0.08 + 0.06 * Math.sin(tSec * 9);
       ctx.save();
@@ -258,19 +275,7 @@
 
   // Hit-test mouse position against pet canvas alpha channel for crisp click-through
   window.addEventListener("mousemove", (e) => {
-    if (physics.dragging) {
-      setClickThrough(false);
-      if (lastMouse) {
-        const dx = e.clientX - lastMouse.x;
-        const dy = e.clientY - lastMouse.y;
-        if (Math.hypot(e.clientX - dragStartMouse.x, e.clientY - dragStartMouse.y) > 4) {
-          dragMoved = true;
-        }
-        physics.moveDrag(physics.x + dx, physics.y + dy, dx, dy);
-      }
-      lastMouse = { x: e.clientX, y: e.clientY };
-      return;
-    }
+    if (physics.dragging) return;
 
     const rect = canvas.getBoundingClientRect();
     const inside =
@@ -284,7 +289,6 @@
       return;
     }
 
-    // Check actual non-transparent pixel (with 4px forgiveness padding)
     const lx = Math.floor(e.clientX - rect.left);
     const ly = Math.floor(e.clientY - rect.top);
     try {
@@ -302,23 +306,33 @@
     }
   });
 
-  canvas.addEventListener("mousedown", (e) => {
-    if (e.button === 2) {
-      e.preventDefault();
-      window.collarAPI.openContextMenu();
-      return;
-    }
+  canvas.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    dragStartMouse = { x: e.clientX, y: e.clientY };
-    lastMouse = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    dragStartScreen = { x: e.screenX, y: e.screenY };
+    lastScreen = { x: e.screenX, y: e.screenY };
     dragMoved = false;
     physics.startDrag();
     canvas.classList.add("dragging");
     setClickThrough(false);
   });
 
-  window.addEventListener("mouseup", () => {
+  canvas.addEventListener("pointermove", (e) => {
+    if (!physics.dragging || !lastScreen) return;
+    const dx = e.screenX - lastScreen.x;
+    const dy = e.screenY - lastScreen.y;
+    if (Math.hypot(e.screenX - dragStartScreen.x, e.screenY - dragStartScreen.y) > 4) {
+      dragMoved = true;
+    }
+    physics.moveDrag(physics.x + dx, physics.y + dy, dx, dy);
+    lastScreen = { x: e.screenX, y: e.screenY };
+  });
+
+  function finishDrag(e) {
     if (!physics.dragging) return;
+    if (e && e.pointerId !== undefined && canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
     physics.endDrag();
     canvas.classList.remove("dragging");
     if (!dragMoved) {
@@ -326,7 +340,10 @@
       spawnHearts();
     }
     window.collarAPI.savePosition({ x: physics.x, y: physics.y });
-  });
+  }
+
+  canvas.addEventListener("pointerup", finishDrag);
+  canvas.addEventListener("pointercancel", finishDrag);
 
   canvas.addEventListener("dblclick", () => {
     window.collarAPI.toggleMiniMode();
@@ -385,7 +402,7 @@
     });
 
     const visualState = resolveVisualState(physState);
-    anchor.style.transform = `translate3d(${physState.x}px, ${physState.y}px, 0)`;
+    syncWindowPosition(physState.x, physState.y);
 
     renderSpriteFrame(visualState, physState, animTime);
     updateStatusPill(visualState);
