@@ -151,8 +151,8 @@ function computePetWindowDimensions() {
       ? theme?.miniSize || 124
       : theme?.defaultSize || 168;
   const petSize = Math.round(base * (prefs.scale || 1.0));
-  const winW = Math.max(264, petSize + 96);
-  const padTop = 52;
+  const winW = Math.max(288, petSize + 112);
+  const padTop = 58;
   const winH = petSize + padTop;
   return { petSize, winW, winH, padTop };
 }

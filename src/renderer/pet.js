@@ -3,7 +3,11 @@
   const canvas = document.getElementById("pet-canvas");
   const ctx = canvas.getContext("2d");
   const pill = document.getElementById("status-pill");
-  const statusDot = document.getElementById("status-dot");
+  const statusBox = document.getElementById("status-box");
+  const statusIcon = document.getElementById("status-icon");
+  const statusIconCtx = statusIcon.getContext("2d");
+  const statusTail = document.getElementById("status-tail");
+  const statusTailCtx = statusTail.getContext("2d");
   const statusText = document.getElementById("status-text");
 
   const boot = await window.collarAPI.getBootstrap();
@@ -12,16 +16,130 @@
   let snapshot = boot.snapshot;
   let workArea = boot.workArea || { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
 
-  const PAD_TOP = 52;
+  const PAD_TOP = 58;
   const spriteCache = new Map();
   let lastIgnore = true;
   let dragStartScreen = null;
   let dragMoved = false;
   let lastScreen = null;
   let lastWinBounds = { x: null, y: null, width: null, height: null };
+  let lastPillDrawKey = "";
   let lastTime = performance.now();
   let animTime = 0;
   let particles = [];
+
+  const STATUS_ICONS = {
+    gemini: {
+      pal: { ".": null, B: "#4f86f7", C: "#38bdf8", P: "#a855f7", W: "#e0f2fe" },
+      grid: [
+        ".......BB.......",
+        ".......BB.......",
+        "......BCCB......",
+        "......BWWB......",
+        ".....BCCPPB.....",
+        "....BBCPPPPB....",
+        "..BBBCCPPPPBBB..",
+        "BBCCWWWWWWWWPPBB",
+        "BBCCWWWWWWWWPPBB",
+        "..BBBCCPPPPBBB..",
+        "....BBCPPPPB....",
+        ".....BCCPPB.....",
+        "......BWWB......",
+        "......BPPB......",
+        ".......PP.......",
+        ".......PP.......",
+      ],
+    },
+    claude: {
+      pal: { ".": null, C: "#d97757", L: "#f3a688" },
+      grid: [
+        "......CC..CC....",
+        "..CC..CC..CC....",
+        "..CCC.CC..CC.CC.",
+        "...CC.CC..CC.CC.",
+        "....CCCCCCCCCC..",
+        ".CCCCCCCCCLLCC..",
+        "CCCCCCCLLLLLCCCC",
+        "...CCCCLLLLCC...",
+        "...CCCCLLLLCC...",
+        "CCCCCCCLLLLLCCCC",
+        "..CCLLCCCCCCCCC.",
+        "..CCCCCCCCCC....",
+        ".CC.CC..CC.CC...",
+        ".CC.CC..CC..CCC.",
+        "....CC..CC..CC..",
+        "....CC..CC......",
+      ],
+    },
+    silent: {
+      pal: { ".": null, M: "#94a3b8", L: "#cbd5e1", K: "#64748b", R: "#f87171" },
+      grid: [
+        ".......MM.....RR",
+        "......MMMM...RRR",
+        ".....MMLLMM.RRR.",
+        "....MMLLMM.RRR..",
+        "....MMLLMMRRR...",
+        "....MMMMMRRR....",
+        "...MMMMMRRR.....",
+        "...MMMMRRRMM....",
+        "..MMMRRRMMMMM...",
+        "..MMRRRMMMMMMM..",
+        "..RRRRKKKKKKKK..",
+        ".RRR....MMMM....",
+        "RRR......MM.....",
+        "RR..............",
+        "................",
+        "................",
+      ],
+    },
+    custom: {
+      pal: { ".": null, L: "#ccf735", Y: "#e8ff80", S: "#98a570" },
+      grid: [
+        "................",
+        "................",
+        "..LL............",
+        "..LLL...........",
+        "...LLL..........",
+        "....LLL.........",
+        ".....LLL........",
+        "....LLL.........",
+        "...LLL..........",
+        "..LLL...........",
+        "..LL............",
+        ".......YYYYYY...",
+        ".......LLLLLL...",
+        "................",
+        "................",
+        "................",
+      ],
+    },
+  };
+
+  function drawPixelStatusGraphics(iconKey, borderColor) {
+    const key = `${iconKey}:${borderColor}`;
+    if (key === lastPillDrawKey) return;
+    lastPillDrawKey = key;
+
+    const spec = STATUS_ICONS[iconKey] || STATUS_ICONS.custom;
+    statusIconCtx.clearRect(0, 0, 16, 16);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const col = spec.pal[spec.grid[y][x]];
+        if (!col) continue;
+        statusIconCtx.fillStyle = col;
+        statusIconCtx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    statusTailCtx.clearRect(0, 0, 12, 6);
+    statusTailCtx.fillStyle = borderColor;
+    statusTailCtx.fillRect(0, 0, 12, 2);
+    statusTailCtx.fillRect(2, 2, 8, 2);
+    statusTailCtx.fillRect(4, 4, 4, 2);
+    statusTailCtx.fillStyle = "#14161f";
+    statusTailCtx.fillRect(2, 0, 8, 2);
+    statusTailCtx.fillRect(4, 2, 4, 2);
+  }
 
   function currentPetSize() {
     const base = snapshot.miniMode && !snapshot.isAgentBusy
@@ -43,7 +161,7 @@
 
   function syncWindowPosition(physX, physY) {
     const size = canvas.width;
-    const winW = Math.max(264, size + 96);
+    const winW = Math.max(288, size + 112);
     const winH = size + PAD_TOP;
     const winX = Math.round(workArea.x + physX - (winW - size) / 2);
     const winY = Math.round(workArea.y + physY - PAD_TOP);
@@ -131,9 +249,10 @@
       return;
     }
 
-    const agentLabel =
-      snapshot.activeAgent === "claude-code"
-        ? "Claude Code"
+    const agentLabel = snapshot.dnd
+      ? prefs.petName
+      : snapshot.activeAgent === "claude-code"
+        ? "Claude"
         : snapshot.activeAgent === "antigravity"
           ? "Antigravity"
           : snapshot.activeAgent === "preview"
@@ -144,10 +263,29 @@
       ? `${agentLabel} · ${snapshot.detail}`
       : `${agentLabel} · ${visualState}`;
 
-    statusDot.className = "";
-    if (visualState === "error") statusDot.classList.add("error");
-    else if (visualState === "alert") statusDot.classList.add("alert");
+    let iconKey = "custom";
+    if (snapshot.dnd) {
+      iconKey = "silent";
+    } else if (snapshot.activeAgent === "antigravity" || snapshot.activeAgent === "gemini") {
+      iconKey = "gemini";
+    } else if (snapshot.activeAgent === "claude-code" || snapshot.activeAgent === "claude") {
+      iconKey = "claude";
+    }
 
+    statusBox.className = "";
+    let borderColor = "#ccf735";
+    if (snapshot.dnd) {
+      statusBox.classList.add("dnd");
+      borderColor = "#64748b";
+    } else if (visualState === "error") {
+      statusBox.classList.add("error");
+      borderColor = "#f87171";
+    } else if (visualState === "alert") {
+      statusBox.classList.add("alert");
+      borderColor = "#facc15";
+    }
+
+    drawPixelStatusGraphics(iconKey, borderColor);
     pill.classList.add("visible");
   }
 
