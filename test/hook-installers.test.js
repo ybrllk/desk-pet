@@ -12,7 +12,7 @@ const {
   getAntigravityHookStatus,
 } = require("../src/hooks/installer");
 
-test("Claude Code installer backs up existing settings, merges idempotently, and preserves user hooks on uninstall", () => {
+test("Claude Code installer backs up existing settings, uses valid matcher schema, and preserves user hooks on uninstall", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "collar-cc-test-"));
   const settingsPath = path.join(dir, "settings.json");
 
@@ -21,7 +21,7 @@ test("Claude Code installer backs up existing settings, merges idempotently, and
     JSON.stringify({
       theme: "dark",
       hooks: {
-        PreToolUse: [{ hooks: [{ type: "command", command: "echo user-hook" }] }],
+        PreToolUse: [{ matcher: "", hooks: [{ type: "command", command: "echo user-hook" }] }],
       },
     }),
     "utf8"
@@ -32,10 +32,12 @@ test("Claude Code installer backs up existing settings, merges idempotently, and
   assert.ok(install1.backupPath && fs.existsSync(install1.backupPath));
   assert.equal(getClaudeHookStatus({ settingsPath }).installed, true);
 
-  // Re-install must not duplicate Collar entries
+  // Re-install must not duplicate Collar entries and must avoid non-standard keys
   installClaudeHooks({ settingsPath });
   const afterSecond = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
-  assert.equal(afterSecond.hooks.PreToolUse.length, 2); // 1 user hook + 1 Collar hook
+  assert.equal(afterSecond.hooks.PreToolUse.length, 2);
+  assert.equal(afterSecond.hooks.PreToolUse[1].matcher, "");
+  assert.equal(afterSecond.hooks.PreToolUse[1]._collarMarker, undefined);
   assert.equal(afterSecond.theme, "dark");
 
   // Uninstall removes only Collar hooks and preserves user hook
@@ -47,7 +49,7 @@ test("Claude Code installer backs up existing settings, merges idempotently, and
   assert.equal(afterUninstall.theme, "dark");
 });
 
-test("Antigravity installer merges state-only hooks cleanly and uninstalls cleanly", () => {
+test("Antigravity installer writes collar group in hooks.json schema and uninstalls cleanly", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "collar-agy-test-"));
   const hooksPath = path.join(dir, "hooks.json");
 
@@ -58,12 +60,16 @@ test("Antigravity installer merges state-only hooks cleanly and uninstalls clean
   assert.equal(getAntigravityHookStatus({ hooksPath }).installed, true);
 
   const parsed = JSON.parse(fs.readFileSync(hooksPath, "utf8"));
-  assert.ok(parsed.hooks.PreInvocation);
-  assert.ok(parsed.hooks.PostToolUse);
-  assert.ok(parsed.hooks.PostInvocation);
-  assert.ok(parsed.hooks.Stop);
-  assert.equal(parsed.hooks.PreToolUse, undefined);
+  assert.ok(parsed.collar, "expected top-level collar group");
+  assert.equal(parsed.collar.PreInvocation[0].type, "command");
+  assert.equal(parsed.collar.PostToolUse[0].matcher, "*");
+  assert.ok(Array.isArray(parsed.collar.PostToolUse[0].hooks));
+  assert.equal(parsed.collar.PostInvocation[0].type, "command");
+  assert.equal(parsed.collar.Stop[0].type, "command");
+  assert.equal(parsed.collar.PreToolUse, undefined);
 
   uninstallAntigravityHooks({ hooksPath });
   assert.equal(getAntigravityHookStatus({ hooksPath }).installed, false);
+  const afterUninstall = JSON.parse(fs.readFileSync(hooksPath, "utf8"));
+  assert.equal(afterUninstall.collar, undefined);
 });

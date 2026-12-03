@@ -1,6 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const childProcess = require("child_process");
 
 const CLAUDE_EVENTS = [
   "SessionStart",
@@ -22,12 +23,35 @@ const ANTIGRAVITY_EVENTS = [
   "Stop",
 ];
 
-const CLAUDE_MARKER = "collar-claude-hook";
-const ANTIGRAVITY_MARKER = "collar-antigravity-hook";
+const ANTIGRAVITY_GROUP_ID = "collar";
 
 function resolveUnpackedHookPath(filename) {
   const raw = path.join(__dirname, filename);
   return raw.replace(/app\.asar([\\/])/, "app.asar.unpacked$1");
+}
+
+function resolveNodeBin(explicitNodeBin) {
+  if (explicitNodeBin) return explicitNodeBin;
+  try {
+    const cmd = process.platform === "win32" ? "where.exe" : "which";
+    const out = childProcess.execFileSync(cmd, ["node"], {
+      encoding: "utf8",
+      timeout: 1500,
+      windowsHide: true,
+    });
+    const first = out
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .find(Boolean);
+    if (first && fs.existsSync(first)) return first;
+  } catch {
+    // Fall back to common paths or bare "node"
+  }
+  if (process.platform === "win32") {
+    const winDefault = path.join(process.env.ProgramFiles || "C:\\Program Files", "nodejs", "node.exe");
+    if (fs.existsSync(winDefault)) return winDefault;
+  }
+  return "node";
 }
 
 function quoteArg(value) {
@@ -55,9 +79,8 @@ function writeJsonAtomicWithBackup(filePath, data) {
   return backupPath;
 }
 
-function isCollarHookEntry(entry, marker, scriptName) {
+function isCollarHookEntry(entry, scriptName) {
   if (!entry || typeof entry !== "object") return false;
-  if (entry._collarMarker === marker) return true;
   if (typeof entry.command === "string" && entry.command.includes(scriptName)) return true;
   if (Array.isArray(entry.hooks)) {
     return entry.hooks.some(
@@ -87,12 +110,17 @@ function getClaudeHookStatus(options = {}) {
     for (const ev of CLAUDE_EVENTS) {
       if (
         Array.isArray(hooks[ev]) &&
-        hooks[ev].some((entry) => isCollarHookEntry(entry, CLAUDE_MARKER, "claude-hook.js"))
+        hooks[ev].some((entry) => isCollarHookEntry(entry, "claude-hook.js"))
       ) {
         count++;
       }
     }
-    return { installed: count === CLAUDE_EVENTS.length, partial: count > 0 && count < CLAUDE_EVENTS.length, settingsPath, eventCount: count };
+    return {
+      installed: count === CLAUDE_EVENTS.length,
+      partial: count > 0 && count < CLAUDE_EVENTS.length,
+      settingsPath,
+      eventCount: count,
+    };
   } catch (err) {
     return { installed: false, settingsPath, eventCount: 0, error: err.message };
   }
@@ -100,7 +128,7 @@ function getClaudeHookStatus(options = {}) {
 
 function installClaudeHooks(options = {}) {
   const settingsPath = options.settingsPath || defaultClaudeSettingsPath();
-  const nodeBin = options.nodeBin || "node";
+  const nodeBin = resolveNodeBin(options.nodeBin);
   const hookScript = options.hookScript || resolveUnpackedHookPath("claude-hook.js");
   const json = readJsonSafe(settingsPath);
 
@@ -110,9 +138,9 @@ function installClaudeHooks(options = {}) {
 
   for (const ev of CLAUDE_EVENTS) {
     const existing = Array.isArray(json.hooks[ev]) ? json.hooks[ev] : [];
-    const cleaned = existing.filter((entry) => !isCollarHookEntry(entry, CLAUDE_MARKER, "claude-hook.js"));
+    const cleaned = existing.filter((entry) => !isCollarHookEntry(entry, "claude-hook.js"));
     cleaned.push({
-      _collarMarker: CLAUDE_MARKER,
+      matcher: "",
       hooks: [
         {
           type: "command",
@@ -138,7 +166,7 @@ function uninstallClaudeHooks(options = {}) {
     for (const ev of Object.keys(json.hooks)) {
       if (!Array.isArray(json.hooks[ev])) continue;
       json.hooks[ev] = json.hooks[ev].filter(
-        (entry) => !isCollarHookEntry(entry, CLAUDE_MARKER, "claude-hook.js")
+        (entry) => !isCollarHookEntry(entry, "claude-hook.js")
       );
       if (json.hooks[ev].length === 0) delete json.hooks[ev];
     }
@@ -154,14 +182,15 @@ function getAntigravityHookStatus(options = {}) {
   }
   try {
     const json = readJsonSafe(hooksPath);
-    const hooks = json.hooks || json;
+    const group = json[ANTIGRAVITY_GROUP_ID];
+    if (!group || typeof group !== "object" || Array.isArray(group)) {
+      return { installed: false, hooksPath, eventCount: 0 };
+    }
     let count = 0;
     for (const ev of ANTIGRAVITY_EVENTS) {
       if (
-        Array.isArray(hooks[ev]) &&
-        hooks[ev].some((entry) =>
-          isCollarHookEntry(entry, ANTIGRAVITY_MARKER, "antigravity-hook.js")
-        )
+        Array.isArray(group[ev]) &&
+        group[ev].some((entry) => isCollarHookEntry(entry, "antigravity-hook.js"))
       ) {
         count++;
       }
@@ -179,31 +208,34 @@ function getAntigravityHookStatus(options = {}) {
 
 function installAntigravityHooks(options = {}) {
   const hooksPath = options.hooksPath || defaultAntigravityHooksPath();
-  const nodeBin = options.nodeBin || "node";
+  const nodeBin = resolveNodeBin(options.nodeBin);
   const hookScript = options.hookScript || resolveUnpackedHookPath("antigravity-hook.js");
   const json = readJsonSafe(hooksPath);
 
-  if (!json.hooks || typeof json.hooks !== "object") {
-    json.hooks = {};
+  // Clean up legacy mistaken "hooks" entries if any existed from v0.1.0
+  if (json.hooks && typeof json.hooks === "object") {
+    for (const ev of Object.keys(json.hooks)) {
+      if (!Array.isArray(json.hooks[ev])) continue;
+      json.hooks[ev] = json.hooks[ev].filter(
+        (entry) => !isCollarHookEntry(entry, "antigravity-hook.js")
+      );
+      if (json.hooks[ev].length === 0) delete json.hooks[ev];
+    }
+    if (Object.keys(json.hooks).length === 0) delete json.hooks;
   }
 
-  for (const ev of ANTIGRAVITY_EVENTS) {
-    const existing = Array.isArray(json.hooks[ev]) ? json.hooks[ev] : [];
-    const cleaned = existing.filter(
-      (entry) => !isCollarHookEntry(entry, ANTIGRAVITY_MARKER, "antigravity-hook.js")
-    );
-    cleaned.push({
-      _collarMarker: ANTIGRAVITY_MARKER,
-      hooks: [
-        {
-          type: "command",
-          command: `${quoteArg(nodeBin)} ${quoteArg(hookScript)} ${ev}`,
-          timeout: 5,
-        },
-      ],
-    });
-    json.hooks[ev] = cleaned;
-  }
+  const cmdFor = (ev) => `${quoteArg(nodeBin)} ${quoteArg(hookScript)} ${ev}`;
+  json[ANTIGRAVITY_GROUP_ID] = {
+    PreInvocation: [{ type: "command", command: cmdFor("PreInvocation"), timeout: 10 }],
+    PostToolUse: [
+      {
+        matcher: "*",
+        hooks: [{ type: "command", command: cmdFor("PostToolUse"), timeout: 10 }],
+      },
+    ],
+    PostInvocation: [{ type: "command", command: cmdFor("PostInvocation"), timeout: 10 }],
+    Stop: [{ type: "command", command: cmdFor("Stop"), timeout: 10 }],
+  };
 
   const backupPath = writeJsonAtomicWithBackup(hooksPath, json);
   return { ok: true, installed: true, hooksPath, backupPath, events: ANTIGRAVITY_EVENTS };
@@ -215,14 +247,18 @@ function uninstallAntigravityHooks(options = {}) {
     return { ok: true, installed: false, hooksPath, backupPath: null };
   }
   const json = readJsonSafe(hooksPath);
+  if (json[ANTIGRAVITY_GROUP_ID]) {
+    delete json[ANTIGRAVITY_GROUP_ID];
+  }
   if (json.hooks && typeof json.hooks === "object") {
     for (const ev of Object.keys(json.hooks)) {
       if (!Array.isArray(json.hooks[ev])) continue;
       json.hooks[ev] = json.hooks[ev].filter(
-        (entry) => !isCollarHookEntry(entry, ANTIGRAVITY_MARKER, "antigravity-hook.js")
+        (entry) => !isCollarHookEntry(entry, "antigravity-hook.js")
       );
       if (json.hooks[ev].length === 0) delete json.hooks[ev];
     }
+    if (Object.keys(json.hooks).length === 0) delete json.hooks;
   }
   const backupPath = writeJsonAtomicWithBackup(hooksPath, json);
   return { ok: true, installed: false, hooksPath, backupPath };
@@ -233,6 +269,7 @@ module.exports = {
   ANTIGRAVITY_EVENTS,
   defaultClaudeSettingsPath,
   defaultAntigravityHooksPath,
+  resolveNodeBin,
   getClaudeHookStatus,
   installClaudeHooks,
   uninstallClaudeHooks,
