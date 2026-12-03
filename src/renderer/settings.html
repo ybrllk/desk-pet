@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Collar — Settings</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #14161f;
+      color: #eef2f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      font-size: 13px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #262a3b;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 40px;
+      height: 40px;
+      image-rendering: pixelated;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .pill {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(204, 247, 53, 0.12);
+      color: #ccf735;
+      border: 1px solid rgba(204, 247, 53, 0.35);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .card {
+      background: #1c1f2c;
+      border: 1px solid #2a2f42;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card.full { grid-column: 1 / -1; }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #d1e094;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label { color: #cbd5e1; }
+    input[type="text"], select {
+      background: #12141c;
+      color: #eef2f6;
+      border: 1px solid #31374d;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      accent-color: #ccf735;
+      width: 130px;
+    }
+    input[type="checkbox"] {
+      accent-color: #ccf735;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    .btn {
+      background: #282d40;
+      color: #eef2f6;
+      border: 1px solid #3a415b;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #323850; }
+    .btn.primary {
+      background: #ccf735;
+      color: #101218;
+      border-color: #ccf735;
+    }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.active {
+      background: rgba(204, 247, 53, 0.2);
+      border-color: #ccf735;
+      color: #ccf735;
+    }
+    .states-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hook-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #14161f;
+      border: 1px solid #262a3b;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .hook-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .status-on { color: #ccf735; font-weight: 600; }
+    .status-off { color: #94a3b8; }
+    code {
+      display: block;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: #10121a;
+      border: 1px solid #262a3b;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: #d1e094;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    #toast {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #ccf735;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="../../assets/icons/icon-256.png" alt="Collar" />
+      <div>
+        <h1 id="title-name">Collar</h1>
+        <p>Pixel Black Cat Desktop Pet · Claude Code &amp; Antigravity Companion</p>
+      </div>
+    </div>
+    <span class="pill" id="port-pill">127.0.0.1:47821</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Pet &amp; Behavior</h2>
+      <div class="row">
+        <label for="pet-name">Pet Name</label>
+        <input id="pet-name" type="text" maxlength="24" />
+      </div>
+      <div class="row">
+        <label for="theme-select">Theme</label>
+        <select id="theme-select"></select>
+      </div>
+      <div class="row">
+        <label for="scale-range">Size (<span id="scale-val">1.0x</span>)</label>
+        <input id="scale-range" type="range" min="0.6" max="1.6" step="0.05" />
+      </div>
+      <div class="row">
+        <label for="roaming-chk">Smart Taskbar Roaming</label>
+        <input id="roaming-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="pill-chk">Floating Status Pill</label>
+        <input id="pill-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="bubble-chk">Claude Code Permission Bubbles</label>
+        <input id="bubble-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="mini-chk">Mini Edge-Peek Mode</label>
+        <input id="mini-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="dnd-chk">Do Not Disturb (Nap)</label>
+        <input id="dnd-chk" type="checkbox" />
+      </div>
+      <div class="row" style="margin-top: 10px;">
+        <button class="btn" id="open-themes-btn">Open Custom Themes Folder</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>AI Coding Hooks (1-Click)</h2>
+      <div class="hook-row">
+        <div>
+          <div><strong>Claude Code</strong> · <span id="cc-status" class="status-off">Off</span></div>
+          <div class="hook-meta">States + Permission Bubbles (~/.claude/settings.json)</div>
+        </div>
+        <button class="btn primary" id="cc-toggle-btn">Install</button>
+      </div>
+      <div class="hook-row">
+        <div>
+          <div><strong>Antigravity CLI</strong> · <span id="agy-status" class="status-off">Off</span></div>
+          <div class="hook-meta">State-only (~/.gemini/config/hooks.json)</div>
+        </div>
+        <button class="btn primary" id="agy-toggle-btn">Install</button>
+      </div>
+      <div style="font-size: 11px; color: #94a3b8; margin-top: 10px;">
+        Automatic backup created before any config edit. Generic local HTTP webhook:
+      </div>
+      <code id="curl-snippet"></code>
+      <div id="toast"></div>
+    </section>
+
+    <section class="card full">
+      <h2>Live 12-State Animation Tester</h2>
+      <div class="states-grid" id="states-grid"></div>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+        <button class="btn" id="clear-preview-btn">Resume Live / Roaming Mode</button>
+        <button class="btn" id="demo-perm-btn">Test Claude Code Permission Bubble</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STATES = [
+      "idle", "walk", "drag", "falling", "sleep", "happy",
+      "grooming", "thinking", "typing", "juggling", "alert", "error", "mini"
+    ];
+
+    const els = {
+      titleName: document.getElementById("title-name"),
+      portPill: document.getElementById("port-pill"),
+      petName: document.getElementById("pet-name"),
+      themeSelect: document.getElementById("theme-select"),
+      scaleRange: document.getElementById("scale-range"),
+      scaleVal: document.getElementById("scale-val"),
+      roamingChk: document.getElementById("roaming-chk"),
+      pillChk: document.getElementById("pill-chk"),
+      bubbleChk: document.getElementById("bubble-chk"),
+      miniChk: document.getElementById("mini-chk"),
+      dndChk: document.getElementById("dnd-chk"),
+      ccStatus: document.getElementById("cc-status"),
+      ccBtn: document.getElementById("cc-toggle-btn"),
+      agyStatus: document.getElementById("agy-status"),
+      agyBtn: document.getElementById("agy-toggle-btn"),
+      curlSnippet: document.getElementById("curl-snippet"),
+      statesGrid: document.getElementById("states-grid"),
+      toast: document.getElementById("toast"),
+    };
+
+    let state = { prefs: null, themes: [], hooks: null, preview: null };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      setTimeout(() => {
+        if (els.toast.textContent === msg) els.toast.textContent = "";
+      }, 4000);
+    }
+
+    function syncUI() {
+      const p = state.prefs;
+      if (!p) return;
+      els.titleName.textContent = p.petName;
+      els.petName.value = p.petName;
+      els.scaleRange.value = p.scale;
+      els.scaleVal.textContent = `${Number(p.scale).toFixed(2)}x`;
+      els.roamingChk.checked = p.roamingEnabled;
+      els.pillChk.checked = p.statusPillEnabled;
+      els.bubbleChk.checked = p.permissionBubblesEnabled;
+      els.miniChk.checked = p.miniMode;
+      els.dndChk.checked = p.dnd;
+
+      els.themeSelect.innerHTML = "";
+      for (const t of state.themes) {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.name;
+        if (t.id === p.themeId) opt.selected = true;
+        els.themeSelect.appendChild(opt);
+      }
+
+      if (state.hooks) {
+        const ccOn = state.hooks.claude.installed;
+        els.ccStatus.textContent = ccOn ? "Installed" : "Off";
+        els.ccStatus.className = ccOn ? "status-on" : "status-off";
+        els.ccBtn.textContent = ccOn ? "Uninstall" : "Install";
+        els.ccBtn.className = ccOn ? "btn" : "btn primary";
+
+        const agyOn = state.hooks.antigravity.installed;
+        els.agyStatus.textContent = agyOn ? "Installed" : "Off";
+        els.agyStatus.className = agyOn ? "status-on" : "status-off";
+        els.agyBtn.textContent = agyOn ? "Uninstall" : "Install";
+        els.agyBtn.className = agyOn ? "btn" : "btn primary";
+      }
+
+      document.querySelectorAll("[data-state]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.state === state.preview);
+      });
+    }
+
+    STATES.forEach((st) => {
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = st;
+      b.dataset.state = st;
+      b.onclick = async () => {
+        state.preview = st;
+        await window.collarAPI.setPreviewState(st);
+        syncUI();
+      };
+      els.statesGrid.appendChild(b);
+    });
+
+    document.getElementById("clear-preview-btn").onclick = async () => {
+      state.preview = null;
+      await window.collarAPI.setPreviewState(null);
+      syncUI();
+    };
+
+    document.getElementById("demo-perm-btn").onclick = async () => {
+      await window.collarAPI.triggerDemoPermission();
+      showToast("Triggered demo Claude Code permission bubble (Ctrl+Shift+Y / N).");
+    };
+
+    document.getElementById("open-themes-btn").onclick = () => {
+      window.collarAPI.openThemesFolder();
+    };
+
+    els.petName.onchange = () => window.collarAPI.updatePrefs({ petName: els.petName.value.trim() || "Collar" });
+    els.themeSelect.onchange = () => window.collarAPI.updatePrefs({ themeId: els.themeSelect.value });
+    els.scaleRange.oninput = () => {
+      els.scaleVal.textContent = `${Number(els.scaleRange.value).toFixed(2)}x`;
+      window.collarAPI.updatePrefs({ scale: Number(els.scaleRange.value) });
+    };
+    els.roamingChk.onchange = () => window.collarAPI.updatePrefs({ roamingEnabled: els.roamingChk.checked });
+    els.pillChk.onchange = () => window.collarAPI.updatePrefs({ statusPillEnabled: els.pillChk.checked });
+    els.bubbleChk.onchange = () => window.collarAPI.updatePrefs({ permissionBubblesEnabled: els.bubbleChk.checked });
+    els.miniChk.onchange = () => window.collarAPI.updatePrefs({ miniMode: els.miniChk.checked });
+    els.dndChk.onchange = () => window.collarAPI.updatePrefs({ dnd: els.dndChk.checked });
+
+    els.ccBtn.onclick = async () => {
+      const enable = !state.hooks.claude.installed;
+      const res = await window.collarAPI.toggleHook("claude", enable);
+      state.hooks = res.hooks;
+      syncUI();
+      showToast(enable ? "Claude Code hooks installed (backup saved)." : "Claude Code hooks uninstalled.");
+    };
+
+    els.agyBtn.onclick = async () => {
+      const enable = !state.hooks.antigravity.installed;
+      const res = await window.collarAPI.toggleHook("antigravity", enable);
+      state.hooks = res.hooks;
+      syncUI();
+      showToast(enable ? "Antigravity hooks installed (backup saved)." : "Antigravity hooks uninstalled.");
+    };
+
+    window.collarAPI.onPrefsChanged((payload) => {
+      state.prefs = payload.prefs;
+      state.themes = payload.themes;
+      syncUI();
+    });
+
+    window.collarAPI.getBootstrap().then((boot) => {
+      state.prefs = boot.prefs;
+      state.themes = boot.themes;
+      state.hooks = boot.hooks;
+      els.portPill.textContent = `127.0.0.1:${boot.port}`;
+      els.curlSnippet.textContent = `curl -X POST http://127.0.0.1:${boot.port}/event -H "Content-Type: application/json" -d '{"agent":"custom","event":"typing","toolName":"Build"}'`;
+      syncUI();
+    });
+  </script>
+</body>
+</html>

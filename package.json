@@ -1,0 +1,71 @@
+{
+  "name": "collar",
+  "productName": "Collar",
+  "version": "0.1.0",
+  "description": "Collar — a pixel black cat desktop pet that roams your taskbar and reacts live to Claude Code & Antigravity.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build:win": "electron-builder --win nsis:x64 nsis:arm64",
+    "build:mac": "electron-builder --mac dmg",
+    "build:linux": "electron-builder --linux AppImage",
+    "install:claude-hooks": "node src/hooks/cli.js install claude",
+    "uninstall:claude-hooks": "node src/hooks/cli.js uninstall claude",
+    "install:antigravity-hooks": "node src/hooks/cli.js install antigravity",
+    "uninstall:antigravity-hooks": "node src/hooks/cli.js uninstall antigravity"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.ybrllk.collar",
+    "productName": "Collar",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "themes/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/hooks/**/*"
+    ],
+    "win": {
+      "icon": "assets/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "icon": "assets/icons/icon.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "assets/icons/icon.png",
+      "category": "Utility",
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

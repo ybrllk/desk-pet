@@ -1,0 +1,79 @@
+{
+  "id": "collar-cat",
+  "name": "Collar (16-bit Black Cat)",
+  "author": "ybrllk",
+  "version": "1.0.0",
+  "description": "High-detail 16-bit pixel black cat with pale yellow-green eyes and signature chartreuse collar.",
+  "renderMode": "sprites",
+  "defaultSize": 168,
+  "miniSize": 124,
+  "pixelated": true,
+  "states": {
+    "idle": {
+      "frames": ["sprites/idle.png"],
+      "fps": 4,
+      "microAnim": "breathe"
+    },
+    "walk": {
+      "frames": ["sprites/walk1.png", "sprites/walk2.png"],
+      "fps": 5,
+      "microAnim": "stride",
+      "facesRight": true
+    },
+    "drag": {
+      "frames": ["sprites/drag.png"],
+      "fps": 4,
+      "microAnim": "sway"
+    },
+    "falling": {
+      "frames": ["sprites/falling.png"],
+      "fps": 6,
+      "microAnim": "wobble"
+    },
+    "sleep": {
+      "frames": ["sprites/sleep.png"],
+      "fps": 2,
+      "microAnim": "sleep-breathe"
+    },
+    "happy": {
+      "frames": ["sprites/happy.png"],
+      "fps": 6,
+      "microAnim": "hop-hearts"
+    },
+    "grooming": {
+      "frames": ["sprites/grooming.png"],
+      "fps": 4,
+      "microAnim": "gentle-bob"
+    },
+    "thinking": {
+      "frames": ["sprites/thinking.png"],
+      "fps": 4,
+      "microAnim": "think-dots"
+    },
+    "typing": {
+      "frames": ["sprites/typing.png"],
+      "fps": 8,
+      "microAnim": "type-tap"
+    },
+    "juggling": {
+      "frames": ["sprites/juggling.png"],
+      "fps": 6,
+      "microAnim": "juggle-pulse"
+    },
+    "alert": {
+      "frames": ["sprites/alert.png"],
+      "fps": 6,
+      "microAnim": "alert-bounce"
+    },
+    "error": {
+      "frames": ["sprites/error.png"],
+      "fps": 5,
+      "microAnim": "shake"
+    },
+    "mini": {
+      "frames": ["sprites/mini.png"],
+      "fps": 3,
+      "microAnim": "peek-breathe"
+    }
+  }
+}

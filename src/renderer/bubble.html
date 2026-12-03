@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Collar Permission</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 6px;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      color: #eef2f6;
+      overflow: hidden;
+    }
+    #stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+    }
+    .card {
+      background: rgba(20, 22, 31, 0.96);
+      border: 1px solid rgba(204, 247, 53, 0.55);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+      animation: pop 160ms ease-out;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(204, 247, 53, 0.16);
+      color: #ccf735;
+      border: 1px solid rgba(204, 247, 53, 0.4);
+    }
+    .agent {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .summary {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 120ms ease;
+    }
+    button:hover { filter: brightness(1.1); }
+    .allow {
+      background: #ccf735;
+      color: #101218;
+    }
+    .deny {
+      background: rgba(248, 113, 113, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+    .hint {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-left: 4px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div id="stack"></div>
+  <script>
+    const stack = document.getElementById("stack");
+
+    function render(items) {
+      stack.innerHTML = "";
+      items.forEach((req, idx) => {
+        const isLatest = idx === items.length - 1;
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const top = document.createElement("div");
+        top.className = "top";
+        top.innerHTML = `<span class="badge"></span><span class="agent">Claude Code Permission</span>`;
+        top.querySelector(".badge").textContent = req.toolName || "Tool";
+
+        const summary = document.createElement("div");
+        summary.className = "summary";
+        summary.textContent = req.summary || "Tool execution requested";
+        summary.title = req.summary || "";
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const allowBtn = document.createElement("button");
+        allowBtn.className = "allow";
+        allowBtn.innerHTML = isLatest
+          ? `Allow <span class="hint">Ctrl+Shift+Y</span>`
+          : `Allow`;
+        allowBtn.onclick = () => window.collarAPI.resolvePermission(req.id, "allow");
+
+        const denyBtn = document.createElement("button");
+        denyBtn.className = "deny";
+        denyBtn.innerHTML = isLatest
+          ? `Deny <span class="hint">Ctrl+Shift+N</span>`
+          : `Deny`;
+        denyBtn.onclick = () => window.collarAPI.resolvePermission(req.id, "deny");
+
+        actions.appendChild(allowBtn);
+        actions.appendChild(denyBtn);
+        card.appendChild(top);
+        card.appendChild(summary);
+        card.appendChild(actions);
+        stack.appendChild(card);
+      });
+    }
+
+    window.collarAPI.onPermissionsChanged(render);
+    window.collarAPI.getBootstrap().then((boot) => {
+      render(boot.snapshot?.pendingPermissions || []);
+    });
+  </script>
+</body>
+</html>
