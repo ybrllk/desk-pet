@@ -37,16 +37,53 @@ When you turn on **AI Coding Hooks** (via **Tray → AI Coding Hooks** or **Sett
 
 ---
 
-## Running on Another Laptop
+## Running on a Fresh PC (Step-by-Step)
 
-### Option A: Regular Users (Installer)
-Build a standalone installer once (`npm run build:win` on Windows or `npm run build:mac` on macOS) and share the file from `dist/`. Users just double-click the installer — no Node.js or Git required.
+### Option A: Regular Users (Installer — No Git or Node.js Needed)
+Build a standalone installer once (`npm run build:win` on Windows or `npm run build:mac` on macOS) and share the file from `dist/`. Users just double-click the installer.
 
-### Option B: Cloning from Source
+### Option B: Installing From Scratch (If You Have Neither Git Nor Node.js)
 
-**Prerequisites**: [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) (**v20 or v22 LTS recommended**).
+#### 1. Install Git & Node.js LTS
 
-#### macOS / Linux
+**Windows (PowerShell — built-in `winget`):**
+Open **PowerShell** and run:
+```powershell
+winget install --id Git.Git -e --source winget
+winget install --id OpenJS.NodeJS.LTS -e --source winget
+```
+> **Important:** After both finish installing, **close and reopen PowerShell** so `git` and `npm` are available.
+> *(No `winget`? Download the installers manually from [git-scm.com](https://git-scm.com/download/win) and [nodejs.org](https://nodejs.org/) — pick **LTS**.)*
+
+**macOS (Terminal):**
+```bash
+# Installs Apple's git CLI tools (if not already installed)
+xcode-select --install
+
+# Install Node.js LTS via Homebrew (or download the macOS LTS .pkg from https://nodejs.org)
+brew install node@22
+```
+
+**Linux (Ubuntu / Debian):**
+```bash
+sudo apt update && sudo apt install -y git nodejs npm
+```
+
+*(Verify both are installed by running `git --version` and `node --version`.)*
+
+---
+
+#### 2. Download & Launch Collar
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/ybrllk/desk-pet.git
+cd desk-pet
+npm.cmd install
+npm.cmd start
+```
+
+**macOS / Linux (Terminal):**
 ```bash
 git clone https://github.com/ybrllk/desk-pet.git
 cd desk-pet
@@ -54,12 +91,11 @@ npm install
 npm start
 ```
 
-#### Windows (PowerShell)
+#### 3. Updating Collar Later
+Quit Collar first, open the `desk-pet` folder in your terminal, and run:
 ```powershell
-git clone https://github.com/ybrllk/desk-pet.git
-cd desk-pet
-npm.cmd install
-npm.cmd start
+git pull
+npm.cmd start   # or `npm start` on macOS / Linux
 ```
 
 > **Windows Troubleshooting**
@@ -82,7 +118,7 @@ npm.cmd start
 >   ```
 
 #### Optional: 1-Click Windows Desktop Shortcut (No Terminal Window)
-Run inside the `desk-pet` folder:
+Run inside the `desk-pet` folder (you can also enable **Launch on Startup** inside Collar's **Settings** or **Tray**):
 ```powershell
 $ws = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut("$env:USERPROFILE\Desktop\Collar.lnk")
@@ -97,10 +133,13 @@ $lnk.Save()
 
 ## Controls
 
-- **Left-click**: Pet Collar (blep + hearts)
-- **Drag & release**: Pick up and toss with taskbar gravity
+- **Left-click Collar (1×)**: Pet Collar (blep + hearts)
+- **Left-click Collar (3× quickly)**: Roll over for belly rubs!
+- **Drag & release**: Pick up and toss with taskbar gravity — drop near the **Top, Left, or Right screen border** to cling/hang!
+- **Click while hanging**: Gently drop back to the taskbar
 - **Double-click**: Toggle Mini Edge-Peek mode
-- **Right-click / System Tray**: Open Settings, 1-click Hook Installers, and the live 12-State Animation Tester
+- **Cozy Corner Dock**: Click **Bed** to send Collar to sleep / wake up, click **Food** or **Water** to feed/hydrate, or drag the dock horizontally along the taskbar
+- **Right-click / System Tray**: Open Settings, switch Cat Bed styles, toggle Launch on Startup, 1-click AI Hook Installers, and the live 21-State Animation Tester
 
 ## Scripts
 
