@@ -98,8 +98,15 @@
     let sleeping = false;
     let draggingDock = false;
     let dragMoved = false;
+    let pressedBtnId = null;
     let dragStartX = 0;
     let startWinX = 0;
+
+    const ACTIONS = {
+      "btn-bed": { action: "toggle-sleep", offsetX: 42 },
+      "btn-food": { action: "feed", offsetX: 116 },
+      "btn-water": { action: "water", offsetX: 172 },
+    };
 
     function syncBed(style) {
       bedImg.src = BED_SRC[style] || BED_SRC.house;
@@ -110,7 +117,8 @@
       bedTip.textContent = sleeping ? "Wake Up" : "Sleep";
     }
 
-    // Horizontal drag anywhere on the dock to slide it along the taskbar
+    // Horizontal drag anywhere on the dock to slide it along the taskbar;
+    // simple click (< 6px movement) triggers the pressed House / Food / Water button.
     dock.addEventListener("pointerdown", (e) => {
       if (e.button === 2) {
         e.preventDefault();
@@ -118,12 +126,13 @@
         return;
       }
       if (e.button !== 0) return;
+      const btn = e.target.closest(".prop-btn");
+      pressedBtnId = btn ? btn.id : null;
       draggingDock = true;
       dragMoved = false;
       dragStartX = e.screenX;
       startWinX = window.screenX;
       dock.setPointerCapture(e.pointerId);
-      dock.classList.add("dragging");
     });
 
     dock.addEventListener("pointermove", (e) => {
@@ -131,16 +140,24 @@
       const dx = e.screenX - dragStartX;
       if (Math.abs(dx) > 6) {
         dragMoved = true;
+        dock.classList.add("dragging");
         window.collarAPI.moveDockX(startWinX + dx);
       }
     });
 
     function endDockDrag(e) {
       if (!draggingDock) return;
+      const shouldFire = !dragMoved && pressedBtnId && ACTIONS[pressedBtnId] && e.type === "pointerup";
+      const payload = shouldFire ? ACTIONS[pressedBtnId] : null;
+
       draggingDock = false;
+      pressedBtnId = null;
       dock.classList.remove("dragging");
       if (e && e.pointerId !== undefined && dock.hasPointerCapture(e.pointerId)) {
         dock.releasePointerCapture(e.pointerId);
+      }
+      if (payload) {
+        window.collarAPI.sendDockAction(payload);
       }
     }
     dock.addEventListener("pointerup", endDockDrag);
@@ -149,21 +166,6 @@
     dock.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       window.collarAPI.openContextMenu();
-    });
-
-    document.getElementById("btn-bed").addEventListener("click", () => {
-      if (dragMoved) return;
-      window.collarAPI.sendDockAction({ action: "toggle-sleep", offsetX: 42 });
-    });
-
-    document.getElementById("btn-food").addEventListener("click", () => {
-      if (dragMoved) return;
-      window.collarAPI.sendDockAction({ action: "feed", offsetX: 116 });
-    });
-
-    document.getElementById("btn-water").addEventListener("click", () => {
-      if (dragMoved) return;
-      window.collarAPI.sendDockAction({ action: "water", offsetX: 172 });
     });
 
     window.collarAPI.onPrefsChanged((payload) => {

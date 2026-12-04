@@ -111,6 +111,9 @@ function syncDockWindow() {
   }
   dockWindow.setBounds(getDockPosition());
   dockWindow.showInactive();
+  if (petWindow && !petWindow.isDestroyed()) {
+    petWindow.moveTop();
+  }
 }
 
 function updatePermissionHotkeys() {
