@@ -50,14 +50,15 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "Collar-Setup-${version}-${arch}.${ext}"
     },
     "mac": {
       "icon": "assets/icons/icon.png",
       "category": "public.app-category.developer-tools",
+      "artifactName": "Collar-${version}-${arch}.${ext}",
       "target": [
-        "dmg",
-        "zip"
+        "dmg"
       ]
     },
     "linux": {

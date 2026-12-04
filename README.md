@@ -39,8 +39,20 @@ When you turn on **AI Coding Hooks** (via **Tray → AI Coding Hooks** or **Sett
 
 ## Running on a Fresh PC (Step-by-Step)
 
-### Option A: Regular Users (Installer — No Git or Node.js Needed)
-Build a standalone installer once (`npm run build:win` on Windows or `npm run build:mac` on macOS) and share the file from `dist/`. Users just double-click the installer.
+### Option A: Regular Users (Single Installer — No Git or Node.js Needed)
+Download the single installer directly from **[GitHub Releases](https://github.com/ybrllk/desk-pet/releases/latest)** and double-click it:
+- **Windows (most PCs)**: `Collar-Setup-<version>-x64.exe` *(or `-arm64.exe` for ARM Windows laptops)*
+- **macOS**: `Collar-<version>-arm64.dmg`
+
+**Building the single installer yourself:**
+- **Local Windows build**: Run `npm.cmd run build:win` → outputs the single installer at:
+  - `dist/Collar-Setup-0.1.0-x64.exe`
+  - `dist/Collar-Setup-0.1.0-arm64.exe`
+- **Automatic GitHub Releases build**: Push a version tag (or click **Actions → Build & Release Collar → Run workflow** on GitHub) to build both Windows `.exe` and macOS `.dmg` automatically:
+  ```bash
+  git tag v0.1.0
+  git push origin v0.1.0
+  ```
 
 ### Option B: Installing From Scratch (If You Have Neither Git Nor Node.js)
 
