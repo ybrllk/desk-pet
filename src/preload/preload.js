@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("collarAPI", {
-  // Initial bootstrap & state
+  // Initial bootstrap & pet window controls
   getBootstrap: () => ipcRenderer.invoke("collar:get-bootstrap"),
   setIgnoreMouseEvents: (ignore, forward = true) =>
     ipcRenderer.send("collar:set-ignore-mouse", { ignore, forward }),
@@ -9,10 +9,17 @@ contextBridge.exposeInMainWorld("collarAPI", {
   openContextMenu: () => ipcRenderer.send("collar:open-context-menu"),
   savePosition: (pos) => ipcRenderer.send("collar:save-position", pos),
   toggleMiniMode: () => ipcRenderer.invoke("collar:toggle-mini-mode"),
+  reportSleepingInBed: (sleeping) => ipcRenderer.send("collar:sleeping-in-bed", Boolean(sleeping)),
 
-  // Settings & Themes
+  // Cozy Corner Dock controls
+  sendDockAction: (payload) => ipcRenderer.send("collar:dock-action", payload),
+  moveDockX: (x) => ipcRenderer.send("collar:move-dock-x", x),
+
+  // Settings, Themes, Greetings & Commands
   updatePrefs: (patch) => ipcRenderer.invoke("collar:update-prefs", patch),
   setPreviewState: (state) => ipcRenderer.invoke("collar:set-preview-state", state),
+  sendPetCommand: (cmd) => ipcRenderer.invoke("collar:send-pet-command", cmd),
+  triggerGreeting: (kind) => ipcRenderer.invoke("collar:trigger-greeting", kind),
   toggleHook: (agent, enable) => ipcRenderer.invoke("collar:toggle-hook", { agent, enable }),
   getHookStatuses: () => ipcRenderer.invoke("collar:get-hook-statuses"),
   openThemesFolder: () => ipcRenderer.invoke("collar:open-themes-folder"),
@@ -47,5 +54,15 @@ contextBridge.exposeInMainWorld("collarAPI", {
     const fn = (_e, data) => cb(data);
     ipcRenderer.on("collar:pet-command", fn);
     return () => ipcRenderer.removeListener("collar:pet-command", fn);
+  },
+  onGreeting: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("collar:greeting", fn);
+    return () => ipcRenderer.removeListener("collar:greeting", fn);
+  },
+  onDockState: (cb) => {
+    const fn = (_e, data) => cb(data);
+    ipcRenderer.on("collar:dock-state", fn);
+    return () => ipcRenderer.removeListener("collar:dock-state", fn);
   },
 });

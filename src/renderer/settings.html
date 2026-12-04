@@ -7,7 +7,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px;
+      padding: 18px;
       background: #14161f;
       color: #eef2f6;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
@@ -17,30 +17,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid #262a3b;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand img {
-      width: 40px;
-      height: 40px;
-      image-rendering: pixelated;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      letter-spacing: -0.01em;
-    }
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: #94a3b8;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 40px; height: 40px; image-rendering: pixelated; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
     .pill {
       font-family: ui-monospace, Consolas, monospace;
       font-size: 11px;
@@ -53,18 +37,18 @@
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      gap: 12px;
     }
     .card {
       background: #1c1f2c;
       border: 1px solid #2a2f42;
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
     }
     .card.full { grid-column: 1 / -1; }
     .card h2 {
-      margin: 0 0 12px;
-      font-size: 13px;
+      margin: 0 0 10px;
+      font-size: 12px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #d1e094;
@@ -74,7 +58,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
     .row:last-child { margin-bottom: 0; }
     label { color: #cbd5e1; }
@@ -86,43 +70,27 @@
       padding: 5px 8px;
       font-size: 12px;
     }
-    input[type="range"] {
-      accent-color: #ccf735;
-      width: 130px;
-    }
-    input[type="checkbox"] {
-      accent-color: #ccf735;
-      width: 15px;
-      height: 15px;
-      cursor: pointer;
-    }
+    input[type="range"] { accent-color: #ccf735; width: 125px; }
+    input[type="checkbox"] { accent-color: #ccf735; width: 15px; height: 15px; cursor: pointer; }
     .btn {
       background: #282d40;
       color: #eef2f6;
       border: 1px solid #3a415b;
       border-radius: 7px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
     .btn:hover { background: #323850; }
-    .btn.primary {
-      background: #ccf735;
-      color: #101218;
-      border-color: #ccf735;
-    }
+    .btn.primary { background: #ccf735; color: #101218; border-color: #ccf735; }
     .btn.primary:hover { filter: brightness(1.06); }
     .btn.active {
       background: rgba(204, 247, 53, 0.2);
       border-color: #ccf735;
       color: #ccf735;
     }
-    .states-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .states-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .hook-row {
       display: flex;
       align-items: center;
@@ -139,7 +107,7 @@
     code {
       display: block;
       margin-top: 8px;
-      padding: 8px 10px;
+      padding: 7px 9px;
       border-radius: 7px;
       background: #10121a;
       border: 1px solid #262a3b;
@@ -149,12 +117,7 @@
       overflow-x: auto;
       white-space: nowrap;
     }
-    #toast {
-      margin-top: 10px;
-      font-size: 12px;
-      color: #ccf735;
-      min-height: 18px;
-    }
+    #toast { margin-top: 8px; font-size: 12px; color: #ccf735; min-height: 16px; }
   </style>
 </head>
 <body>
@@ -163,7 +126,7 @@
       <img src="../../assets/icons/icon-256.png" alt="Collar" />
       <div>
         <h1 id="title-name">Collar</h1>
-        <p>Pixel Black Cat Desktop Pet · Claude Code &amp; Antigravity Companion</p>
+        <p>Pixel Black Cat Desktop Pet · Cozy Corner, Border Cling &amp; AI Hooks</p>
       </div>
     </div>
     <span class="pill" id="port-pill">127.0.0.1:47821</span>
@@ -171,7 +134,7 @@
 
   <div class="grid">
     <section class="card">
-      <h2>Pet &amp; Behavior</h2>
+      <h2>Pet, Startup &amp; Behavior</h2>
       <div class="row">
         <label for="pet-name">Pet Name</label>
         <input id="pet-name" type="text" maxlength="24" />
@@ -185,11 +148,19 @@
         <input id="scale-range" type="range" min="0.6" max="1.6" step="0.05" />
       </div>
       <div class="row">
+        <label for="startup-chk">Launch on Startup</label>
+        <input id="startup-chk" type="checkbox" />
+      </div>
+      <div class="row">
         <label for="roaming-chk">Smart Taskbar Roaming</label>
         <input id="roaming-chk" type="checkbox" />
       </div>
       <div class="row">
-        <label for="pill-chk">Floating Status Pill</label>
+        <label for="cling-chk">Magnetic Border Cling (Top / Sides)</label>
+        <input id="cling-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="pill-chk">Pixel Status Chat Box</label>
         <input id="pill-chk" type="checkbox" />
       </div>
       <div class="row">
@@ -201,16 +172,50 @@
         <input id="mini-chk" type="checkbox" />
       </div>
       <div class="row">
-        <label for="dnd-chk">Do Not Disturb (Nap)</label>
+        <label for="dnd-chk">Do Not Disturb (Silent)</label>
         <input id="dnd-chk" type="checkbox" />
       </div>
-      <div class="row" style="margin-top: 10px;">
+      <div class="row" style="margin-top: 8px;">
         <button class="btn" id="open-themes-btn">Open Custom Themes Folder</button>
       </div>
     </section>
 
     <section class="card">
-      <h2>AI Coding Hooks (1-Click)</h2>
+      <h2>Cozy Corner &amp; Greetings</h2>
+      <div class="row">
+        <label for="dock-chk">Show Cozy Corner Dock</label>
+        <input id="dock-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="bed-select">Cat House / Bed Style</label>
+        <select id="bed-select">
+          <option value="house">Cozy Cat House</option>
+          <option value="plush">Plush Round Bed</option>
+          <option value="castle">Cardboard Castle</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="greetings-chk">Smart Greetings &amp; Milestones</label>
+        <input id="greetings-chk" type="checkbox" />
+      </div>
+      <div class="row">
+        <label for="hydration-select">Hydration Reminder</label>
+        <select id="hydration-select">
+          <option value="0">Off</option>
+          <option value="30">Every 30 min</option>
+          <option value="60">Every 60 min</option>
+          <option value="90">Every 90 min</option>
+          <option value="120">Every 2 hours</option>
+        </select>
+      </div>
+      <div class="states-grid" style="margin-top: 8px;">
+        <button class="btn" onclick="testGreeting('morning')">Good Morning</button>
+        <button class="btn" onclick="testGreeting('uptime')">Up 5 Hours</button>
+        <button class="btn" onclick="testGreeting('hydrate')">Hydrate</button>
+        <button class="btn" onclick="testGreeting('goodjob')">Good Job</button>
+      </div>
+
+      <h2 style="margin-top: 14px;">AI Coding Hooks (1-Click)</h2>
       <div class="hook-row">
         <div>
           <div><strong>Claude Code</strong> · <span id="cc-status" class="status-off">Off</span></div>
@@ -225,27 +230,31 @@
         </div>
         <button class="btn primary" id="agy-toggle-btn">Install</button>
       </div>
-      <div style="font-size: 11px; color: #94a3b8; margin-top: 10px;">
-        Automatic backup created before any config edit. Generic local HTTP webhook:
-      </div>
       <code id="curl-snippet"></code>
       <div id="toast"></div>
     </section>
 
     <section class="card full">
-      <h2>Live 12-State Animation Tester</h2>
+      <h2>Live 21-State Animation &amp; Border Tester</h2>
       <div class="states-grid" id="states-grid"></div>
-      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-        <button class="btn" id="clear-preview-btn">Resume Live / Roaming Mode</button>
-        <button class="btn" id="demo-perm-btn">Test Claude Code Permission Bubble</button>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button class="btn primary" id="clear-preview-btn">Resume Live / Roaming</button>
+        <button class="btn" onclick="sendCmd({type:'hang', edge:'top'})">Hang Top Edge</button>
+        <button class="btn" onclick="sendCmd({type:'hang', edge:'left'})">Peek Left Edge</button>
+        <button class="btn" onclick="sendCmd({type:'hang', edge:'right'})">Peek Right Edge</button>
+        <button class="btn" onclick="sendCmd({type:'dock-action', action:'feed', offsetX:116})">Feed Kibble</button>
+        <button class="btn" onclick="sendCmd({type:'dock-action', action:'water', offsetX:172})">Give Water</button>
+        <button class="btn" id="demo-perm-btn">Test Permission Bubble</button>
       </div>
     </section>
   </div>
 
   <script>
     const STATES = [
-      "idle", "walk", "drag", "falling", "sleep", "happy",
-      "grooming", "thinking", "typing", "juggling", "alert", "error", "mini"
+      "idle", "walk", "drag", "falling", "sleep", "happy", "grooming",
+      "eat", "drink", "stretch", "loaf", "belly-rub", "box-sit",
+      "hang-top", "hang-side", "mini",
+      "thinking", "typing", "juggling", "alert", "error"
     ];
 
     const els = {
@@ -255,11 +264,17 @@
       themeSelect: document.getElementById("theme-select"),
       scaleRange: document.getElementById("scale-range"),
       scaleVal: document.getElementById("scale-val"),
+      startupChk: document.getElementById("startup-chk"),
       roamingChk: document.getElementById("roaming-chk"),
+      clingChk: document.getElementById("cling-chk"),
       pillChk: document.getElementById("pill-chk"),
       bubbleChk: document.getElementById("bubble-chk"),
       miniChk: document.getElementById("mini-chk"),
       dndChk: document.getElementById("dnd-chk"),
+      dockChk: document.getElementById("dock-chk"),
+      bedSelect: document.getElementById("bed-select"),
+      greetingsChk: document.getElementById("greetings-chk"),
+      hydrationSelect: document.getElementById("hydration-select"),
       ccStatus: document.getElementById("cc-status"),
       ccBtn: document.getElementById("cc-toggle-btn"),
       agyStatus: document.getElementById("agy-status"),
@@ -278,6 +293,18 @@
       }, 4000);
     }
 
+    function sendCmd(cmd) {
+      state.preview = null;
+      window.collarAPI.setPreviewState(null);
+      window.collarAPI.sendPetCommand(cmd);
+      syncUI();
+    }
+
+    async function testGreeting(kind) {
+      const g = await window.collarAPI.triggerGreeting(kind);
+      if (g?.text) showToast(`Greeting sent: "${g.text}"`);
+    }
+
     function syncUI() {
       const p = state.prefs;
       if (!p) return;
@@ -285,11 +312,17 @@
       els.petName.value = p.petName;
       els.scaleRange.value = p.scale;
       els.scaleVal.textContent = `${Number(p.scale).toFixed(2)}x`;
+      els.startupChk.checked = Boolean(p.openAtLogin);
       els.roamingChk.checked = p.roamingEnabled;
+      els.clingChk.checked = p.borderClingEnabled !== false;
       els.pillChk.checked = p.statusPillEnabled;
       els.bubbleChk.checked = p.permissionBubblesEnabled;
       els.miniChk.checked = p.miniMode;
       els.dndChk.checked = p.dnd;
+      els.dockChk.checked = p.dockEnabled !== false;
+      els.bedSelect.value = p.bedStyle || "house";
+      els.greetingsChk.checked = p.greetingsEnabled !== false;
+      els.hydrationSelect.value = String(p.hydrationIntervalMinutes ?? 90);
 
       els.themeSelect.innerHTML = "";
       for (const t of state.themes) {
@@ -353,11 +386,21 @@
       els.scaleVal.textContent = `${Number(els.scaleRange.value).toFixed(2)}x`;
       window.collarAPI.updatePrefs({ scale: Number(els.scaleRange.value) });
     };
+    els.startupChk.onchange = () => {
+      window.collarAPI.updatePrefs({ openAtLogin: els.startupChk.checked });
+      showToast(els.startupChk.checked ? "Launch on Startup enabled." : "Launch on Startup disabled.");
+    };
     els.roamingChk.onchange = () => window.collarAPI.updatePrefs({ roamingEnabled: els.roamingChk.checked });
+    els.clingChk.onchange = () => window.collarAPI.updatePrefs({ borderClingEnabled: els.clingChk.checked });
     els.pillChk.onchange = () => window.collarAPI.updatePrefs({ statusPillEnabled: els.pillChk.checked });
     els.bubbleChk.onchange = () => window.collarAPI.updatePrefs({ permissionBubblesEnabled: els.bubbleChk.checked });
     els.miniChk.onchange = () => window.collarAPI.updatePrefs({ miniMode: els.miniChk.checked });
     els.dndChk.onchange = () => window.collarAPI.updatePrefs({ dnd: els.dndChk.checked });
+    els.dockChk.onchange = () => window.collarAPI.updatePrefs({ dockEnabled: els.dockChk.checked });
+    els.bedSelect.onchange = () => window.collarAPI.updatePrefs({ bedStyle: els.bedSelect.value });
+    els.greetingsChk.onchange = () => window.collarAPI.updatePrefs({ greetingsEnabled: els.greetingsChk.checked });
+    els.hydrationSelect.onchange = () =>
+      window.collarAPI.updatePrefs({ hydrationIntervalMinutes: Number(els.hydrationSelect.value) });
 
     els.ccBtn.onclick = async () => {
       const enable = !state.hooks.claude.installed;

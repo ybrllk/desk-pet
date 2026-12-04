@@ -1,6 +1,6 @@
 /**
  * 32x32 pixel-exact procedural renderer for the pluggable "retro-pixel" bonus theme.
- * Supports all 12 states + mini mode using Draft 1's exact sampled palette.
+ * Supports all 21 states (12 original + mini + 8 v2 states) using Draft 1's exact sampled palette.
  */
 (function () {
   function px(ctx, x, y, w, h, color) {
@@ -25,13 +25,16 @@
       SCR: "#7dd3fc",
       Z: "#e2e8f0",
       RED: "#f87171",
+      BOX: "#b8865b",
+      BOX_HI: "#d4a373",
+      KIB: "#7c4a21",
     };
 
     ctx.save();
     ctx.scale(size / 32, size / 32);
 
     const drawHead = (ox, oy, opts = {}) => {
-      const { blink = false, blep = false, closed = false, squint = false, flatEars = false } = opts;
+      const { blink = false, blep = false, closed = false, squint = false, flatEars = false, yawn = false } = opts;
       if (flatEars) {
         px(ctx, ox, oy + 3, 4, 2, C.K);
         px(ctx, ox + 12, oy + 3, 4, 2, C.K);
@@ -72,8 +75,12 @@
       }
 
       px(ctx, ox + 7, oy + 9, 2, 1, C.N);
-      px(ctx, ox + 6, oy + 10, 4, 1, C.K);
-      if (blep) px(ctx, ox + 7, oy + 11, 2, 2, C.P);
+      if (yawn) {
+        px(ctx, ox + 6, oy + 10, 4, 3, C.P);
+      } else {
+        px(ctx, ox + 6, oy + 10, 4, 1, C.K);
+        if (blep) px(ctx, ox + 7, oy + 11, 2, 2, C.P);
+      }
     };
 
     const drawCollar = (ox, oy) => {
@@ -84,13 +91,34 @@
       px(ctx, ox + 7, oy, 2, 1, C.Y);
     };
 
+    if (state === "hang-top") {
+      // Gripping top edge with dangling paws & tail
+      px(ctx, 8, 0, 4, 5, C.K); px(ctx, 9, 1, 2, 3, C.B);
+      px(ctx, 20, 0, 4, 5, C.K); px(ctx, 21, 1, 2, 3, C.B);
+      px(ctx, 10, 15, 12, 11, C.K); px(ctx, 11, 16, 10, 9, C.B);
+      px(ctx, 15, 25, 3, 6, C.K); px(ctx, 16, 26, 1, 4, C.B);
+      drawHead(8, 3);
+      drawCollar(8, 15);
+      ctx.restore();
+      return;
+    }
+
+    if (state === "hang-side") {
+      // Peeking from right border with paws hooked over right edge
+      px(ctx, 20, 16, 12, 10, C.K); px(ctx, 21, 17, 10, 8, C.B);
+      drawHead(15, 6);
+      drawCollar(16, 18);
+      px(ctx, 27, 13, 5, 4, C.K); px(ctx, 28, 14, 4, 2, C.B);
+      px(ctx, 27, 20, 5, 4, C.K); px(ctx, 28, 21, 4, 2, C.B);
+      ctx.restore();
+      return;
+    }
+
     if (state === "mini") {
       const peek = tick % 10 < 5 ? 0 : 1;
       drawHead(8, 20 + peek);
-      px(ctx, 7, 29, 4, 3, C.K);
-      px(ctx, 8, 30, 2, 2, C.B);
-      px(ctx, 21, 29, 4, 3, C.K);
-      px(ctx, 22, 30, 2, 2, C.B);
+      px(ctx, 7, 29, 4, 3, C.K); px(ctx, 8, 30, 2, 2, C.B);
+      px(ctx, 21, 29, 4, 3, C.K); px(ctx, 22, 30, 2, 2, C.B);
       ctx.restore();
       return;
     }
@@ -111,6 +139,52 @@
       return;
     }
 
+    if (state === "loaf") {
+      const b = tick % 8 < 4 ? 0 : 1;
+      px(ctx, 4, 17 + b, 22, 11 - b, C.K);
+      px(ctx, 5, 18 + b, 20, 9 - b, C.B);
+      drawHead(10, 9 + b, { squint: true });
+      drawCollar(10, 21 + b);
+      ctx.restore();
+      return;
+    }
+
+    if (state === "box-sit") {
+      drawHead(8, 5);
+      drawCollar(8, 17);
+      px(ctx, 5, 17, 22, 12, C.K);
+      px(ctx, 6, 18, 20, 10, C.BOX);
+      px(ctx, 4, 16, 24, 3, C.K);
+      px(ctx, 5, 17, 22, 1, C.BOX_HI);
+      px(ctx, 9, 15, 4, 3, C.K); px(ctx, 10, 16, 2, 1, C.B);
+      px(ctx, 19, 15, 4, 3, C.K); px(ctx, 20, 16, 2, 1, C.B);
+      ctx.restore();
+      return;
+    }
+
+    if (state === "belly-rub") {
+      const w = tick % 4 < 2 ? 0 : 1;
+      px(ctx, 6, 18, 20, 10, C.K);
+      px(ctx, 7, 19, 18, 8, C.B);
+      // Four waving paws with pink pads
+      px(ctx, 7, 14 + w, 4, 4, C.K); px(ctx, 8, 15 + w, 2, 2, C.P);
+      px(ctx, 13, 15 - w, 4, 4, C.K); px(ctx, 14, 16 - w, 2, 2, C.P);
+      drawHead(14, 10, { closed: true, blep: true });
+      drawCollar(14, 21);
+      ctx.restore();
+      return;
+    }
+
+    if (state === "stretch") {
+      px(ctx, 4, 15, 10, 12, C.K); px(ctx, 5, 16, 8, 10, C.B);
+      px(ctx, 12, 20, 14, 7, C.K); px(ctx, 13, 21, 12, 5, C.B);
+      px(ctx, 22, 25, 7, 3, C.K); // stretched front paws
+      drawHead(14, 13, { closed: true, yawn: true });
+      drawCollar(14, 24);
+      ctx.restore();
+      return;
+    }
+
     const bob = tick % 6 < 3 ? 0 : 1;
     const blink = state === "idle" && tick % 24 === 22;
 
@@ -125,7 +199,16 @@
     px(ctx, 9, 17, 14, 11, C.K);
     px(ctx, 10, 18, 12, 9, C.B);
 
-    // Paws & state props
+    if (state === "eat" || state === "drink") {
+      px(ctx, 17, 24, 10, 5, C.K);
+      px(ctx, 18, 25, 8, 3, C.Z);
+      px(ctx, 19, 24, 6, 2, state === "eat" ? C.KIB : C.SCR);
+      drawHead(10, 10 + (tick % 2), { closed: state === "eat", blep: state === "drink" });
+      drawCollar(10, 21);
+      ctx.restore();
+      return;
+    }
+
     if (state === "walk") {
       const step = tick % 4 < 2 ? 1 : -1;
       px(ctx, 9 + step, 26, 4, 3, C.K);

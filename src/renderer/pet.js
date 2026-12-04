@@ -1,5 +1,4 @@
 (async function () {
-  const anchor = document.getElementById("pet-anchor");
   const canvas = document.getElementById("pet-canvas");
   const ctx = canvas.getContext("2d");
   const pill = document.getElementById("status-pill");
@@ -16,14 +15,20 @@
   let snapshot = boot.snapshot;
   let workArea = boot.workArea || { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
 
-  const PAD_TOP = 58;
+  const PAD_TOP = 60;
+  const PAD_BOTTOM = 60;
   const spriteCache = new Map();
   let lastIgnore = true;
   let dragStartScreen = null;
   let dragMoved = false;
+  let dragStartedOnEdge = false;
   let lastScreen = null;
   let lastWinBounds = { x: null, y: null, width: null, height: null };
   let lastPillDrawKey = "";
+  let lastReportedSleeping = false;
+  let clickStreak = 0;
+  let lastClickAt = 0;
+  let activeBanner = null; // { text, icon, style, until }
   let lastTime = performance.now();
   let animTime = 0;
   let particles = [];
@@ -32,85 +37,73 @@
     gemini: {
       pal: { ".": null, B: "#4f86f7", C: "#38bdf8", P: "#a855f7", W: "#e0f2fe" },
       grid: [
-        ".......BB.......",
-        ".......BB.......",
-        "......BCCB......",
-        "......BWWB......",
-        ".....BCCPPB.....",
-        "....BBCPPPPB....",
-        "..BBBCCPPPPBBB..",
-        "BBCCWWWWWWWWPPBB",
-        "BBCCWWWWWWWWPPBB",
-        "..BBBCCPPPPBBB..",
-        "....BBCPPPPB....",
-        ".....BCCPPB.....",
-        "......BWWB......",
-        "......BPPB......",
-        ".......PP.......",
-        ".......PP.......",
+        ".......BB.......", ".......BB.......", "......BCCB......", "......BWWB......",
+        ".....BCCPPB.....", "....BBCPPPPB....", "..BBBCCPPPPBBB..", "BBCCWWWWWWWWPPBB",
+        "BBCCWWWWWWWWPPBB", "..BBBCCPPPPBBB..", "....BBCPPPPB....", ".....BCCPPB.....",
+        "......BWWB......", "......BPPB......", ".......PP.......", ".......PP.......",
       ],
     },
     claude: {
       pal: { ".": null, C: "#d97757", L: "#f3a688" },
       grid: [
-        "......CC..CC....",
-        "..CC..CC..CC....",
-        "..CCC.CC..CC.CC.",
-        "...CC.CC..CC.CC.",
-        "....CCCCCCCCCC..",
-        ".CCCCCCCCCLLCC..",
-        "CCCCCCCLLLLLCCCC",
-        "...CCCCLLLLCC...",
-        "...CCCCLLLLCC...",
-        "CCCCCCCLLLLLCCCC",
-        "..CCLLCCCCCCCCC.",
-        "..CCCCCCCCCC....",
-        ".CC.CC..CC.CC...",
-        ".CC.CC..CC..CCC.",
-        "....CC..CC..CC..",
-        "....CC..CC......",
+        "......CC..CC....", "..CC..CC..CC....", "..CCC.CC..CC.CC.", "...CC.CC..CC.CC.",
+        "....CCCCCCCCCC..", ".CCCCCCCCCLLCC..", "CCCCCCCLLLLLCCCC", "...CCCCLLLLCC...",
+        "...CCCCLLLLCC...", "CCCCCCCLLLLLCCCC", "..CCLLCCCCCCCCC.", "..CCCCCCCCCC....",
+        ".CC.CC..CC.CC...", ".CC.CC..CC..CCC.", "....CC..CC..CC..", "....CC..CC......",
       ],
     },
     silent: {
       pal: { ".": null, M: "#94a3b8", L: "#cbd5e1", K: "#64748b", R: "#f87171" },
       grid: [
-        ".......MM.....RR",
-        "......MMMM...RRR",
-        ".....MMLLMM.RRR.",
-        "....MMLLMM.RRR..",
-        "....MMLLMMRRR...",
-        "....MMMMMRRR....",
-        "...MMMMMRRR.....",
-        "...MMMMRRRMM....",
-        "..MMMRRRMMMMM...",
-        "..MMRRRMMMMMMM..",
-        "..RRRRKKKKKKKK..",
-        ".RRR....MMMM....",
-        "RRR......MM.....",
-        "RR..............",
-        "................",
-        "................",
+        ".......MM.....RR", "......MMMM...RRR", ".....MMLLMM.RRR.", "....MMLLMM.RRR..",
+        "....MMLLMMRRR...", "....MMMMMRRR....", "...MMMMMRRR.....", "...MMMMRRRMM....",
+        "..MMMRRRMMMMM...", "..MMRRRMMMMMMM..", "..RRRRKKKKKKKK..", ".RRR....MMMM....",
+        "RRR......MM.....", "RR..............", "................", "................",
+      ],
+    },
+    sun: {
+      pal: { ".": null, Y: "#facc15", O: "#fb923c", W: "#fef08a" },
+      grid: [
+        ".......YY.......", ".......YY.......", "..O....YY....O..", "...O..YYYY..O...",
+        ".....YYYYYY.....", "....YYWWWWYY....", "....YWWWWWWY....", "YYYYYWWWWWWYYYYY",
+        "YYYYYWWWWWWYYYYY", "....YWWWWWWY....", "....YYWWWWYY....", ".....YYYYYY.....",
+        "...O..YYYY..O...", "..O....YY....O..", ".......YY.......", ".......YY.......",
+      ],
+    },
+    water: {
+      pal: { ".": null, B: "#0284c7", C: "#38bdf8", W: "#e0f2fe" },
+      grid: [
+        ".......BB.......", "......BBBB......", "......BCCB......", ".....BCCCCB.....",
+        ".....BCWWCB.....", "....BCCWWCCB....", "...BCCCWWCCCB...", "...BCCCCCCCCB...",
+        "..BCCCCCCCCCCB..", "..BCCCCCCCCCCB..", "..BCCCCCCCCCCB..", "...BCCCCCCCCB...",
+        "....BCCCCCCB....", ".....BBBBBB.....", "................", "................",
+      ],
+    },
+    heart: {
+      pal: { ".": null, P: "#f472b6", L: "#fbcfe8", R: "#db2777" },
+      grid: [
+        "................", "................", "...RRR....RRR...", "..RPPPR..RPPPR..",
+        ".RPLLPPRRPPPPPR.", ".RPLPPPPPPPPPPR.", ".RPPPPPPPPPPPPR.", "..RPPPPPPPPPPPR.",
+        "...RPPPPPPPPPR..", "....RPPPPPPPR...", ".....RPPPPPR....", "......RPPPR.....",
+        ".......RPR......", "........R.......", "................", "................",
+      ],
+    },
+    spark: {
+      pal: { ".": null, L: "#ccf735", Y: "#e8ff80" },
+      grid: [
+        ".......LL.......", ".......LL.......", "......LYYL......", ".....LLYYLL.....",
+        "....LLYYYYLL....", "...LLYYYYYYLL...", "LLLLYYYYYYYYLLLL", "LLLLYYYYYYYYLLLL",
+        "...LLYYYYYYLL...", "....LLYYYYLL....", ".....LLYYLL.....", "......LYYL......",
+        ".......LL.......", ".......LL.......", "................", "................",
       ],
     },
     custom: {
-      pal: { ".": null, L: "#ccf735", Y: "#e8ff80", S: "#98a570" },
+      pal: { ".": null, L: "#ccf735", Y: "#e8ff80" },
       grid: [
-        "................",
-        "................",
-        "..LL............",
-        "..LLL...........",
-        "...LLL..........",
-        "....LLL.........",
-        ".....LLL........",
-        "....LLL.........",
-        "...LLL..........",
-        "..LLL...........",
-        "..LL............",
-        ".......YYYYYY...",
-        ".......LLLLLL...",
-        "................",
-        "................",
-        "................",
+        "................", "................", "..LL............", "..LLL...........",
+        "...LLL..........", "....LLL.........", ".....LLL........", "....LLL.........",
+        "...LLL..........", "..LLL...........", "..LL............", ".......YYYYYY...",
+        ".......LLLLLL...", "................", "................", "................",
       ],
     },
   };
@@ -141,6 +134,16 @@
     statusTailCtx.fillRect(4, 2, 4, 2);
   }
 
+  function showBanner(text, icon = "spark", style = "", durationMs = 4200) {
+    if (!text) return;
+    activeBanner = {
+      text,
+      icon,
+      style,
+      until: performance.now() + durationMs,
+    };
+  }
+
   function currentPetSize() {
     const base = snapshot.miniMode && !snapshot.isAgentBusy
       ? (theme?.miniSize || 124)
@@ -155,14 +158,15 @@
     bottomOffset: prefs.bottomOffset ?? 6,
     sleepAfterMs: (prefs.sleepAfterMinutes ?? 5) * 60 * 1000,
     roamingEnabled: prefs.roamingEnabled !== false,
+    borderClingEnabled: prefs.borderClingEnabled !== false,
     x: prefs.lastPosition ? prefs.lastPosition.x : workArea.width - initSize - 80,
     y: prefs.lastPosition ? prefs.lastPosition.y : workArea.height - initSize + (prefs.bottomOffset ?? 6),
   });
 
   function syncWindowPosition(physX, physY) {
     const size = canvas.width;
-    const winW = Math.max(288, size + 112);
-    const winH = size + PAD_TOP;
+    const winW = Math.max(300, size + 124);
+    const winH = size + PAD_TOP + PAD_BOTTOM;
     const winX = Math.round(workArea.x + physX - (winW - size) / 2);
     const winY = Math.round(workArea.y + physY - PAD_TOP);
 
@@ -202,87 +206,103 @@
 
   function spawnHearts() {
     const size = currentPetSize();
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       particles.push({
-        x: size * (0.3 + Math.random() * 0.4),
+        x: size * (0.28 + Math.random() * 0.44),
         y: size * 0.28,
-        vy: -0.9 - Math.random() * 0.5,
-        vx: (Math.random() - 0.5) * 0.7,
+        vy: -0.9 - Math.random() * 0.55,
+        vx: (Math.random() - 0.5) * 0.8,
         life: 1.0,
         color: i % 2 === 0 ? "#ccf735" : "#f48fb1",
-        kind: "heart",
       });
     }
   }
 
   function resolveVisualState(physState) {
-    // User dragging or mid-air falling always overrides visual pose immediately
     if (physState.dragging) return "drag";
+    if (physState.clingingEdge) return physState.clingingEdge === "top" ? "hang-top" : "hang-side";
     if (!physState.onFloor) return "falling";
-
-    // Manual Settings preview overrides everything on floor
     if (snapshot.isManualPreview) return snapshot.state;
-
-    // Do Not Disturb
     if (snapshot.dnd) return snapshot.miniMode ? "mini" : "sleep";
-
-    // Active AI agent state takes priority over idle roaming
     if (snapshot.isAgentBusy) return snapshot.state;
-
-    // Mini edge-peek mode when idle
     if (snapshot.miniMode) return "mini";
-
-    // Agent completion celebration ("happy")
     if (snapshot.state === "happy") return "happy";
-
-    // Otherwise, Smart Taskbar Roamer controls idle / walk / grooming / sleep / pet-happy
     return physState.locomotion || "idle";
   }
 
-  function updateStatusPill(visualState) {
-    const show =
+  function updateStatusPill(visualState, physState, now) {
+    if (activeBanner && now >= activeBanner.until) {
+      activeBanner = null;
+    }
+
+    const showAgent =
       prefs.statusPillEnabled &&
       ((snapshot.activeAgent && snapshot.state !== "idle") || snapshot.isManualPreview || snapshot.dnd);
 
-    if (!show) {
+    const showBannerNow = prefs.statusPillEnabled && Boolean(activeBanner) && !snapshot.dnd;
+
+    if (!showAgent && !showBannerNow) {
       pill.classList.remove("visible");
       return;
     }
 
-    const agentLabel = snapshot.dnd
-      ? prefs.petName
-      : snapshot.activeAgent === "claude-code"
-        ? "Claude"
-        : snapshot.activeAgent === "antigravity"
-          ? "Antigravity"
-          : snapshot.activeAgent === "preview"
-            ? prefs.petName
-            : snapshot.activeAgent || prefs.petName;
-
-    statusText.textContent = snapshot.detail
-      ? `${agentLabel} · ${snapshot.detail}`
-      : `${agentLabel} · ${visualState}`;
-
-    let iconKey = "custom";
-    if (snapshot.dnd) {
-      iconKey = "silent";
-    } else if (snapshot.activeAgent === "antigravity" || snapshot.activeAgent === "gemini") {
-      iconKey = "gemini";
-    } else if (snapshot.activeAgent === "claude-code" || snapshot.activeAgent === "claude") {
-      iconKey = "claude";
-    }
+    // Place chat box below Collar when hanging from top screen border so it never clips
+    const isTopHang = physState.clingingEdge === "top" || visualState === "hang-top";
+    pill.classList.toggle("below", isTopHang);
 
     statusBox.className = "";
+    let iconKey = "custom";
     let borderColor = "#ccf735";
-    if (snapshot.dnd) {
-      statusBox.classList.add("dnd");
-      borderColor = "#64748b";
-    } else if (visualState === "error") {
-      statusBox.classList.add("error");
-      borderColor = "#f87171";
-    } else if (visualState === "alert") {
-      statusBox.classList.add("alert");
-      borderColor = "#facc15";
+
+    if (showAgent && (snapshot.dnd || snapshot.isAgentBusy || snapshot.isManualPreview)) {
+      const agentLabel = snapshot.dnd
+        ? prefs.petName
+        : snapshot.activeAgent === "claude-code"
+          ? "Claude"
+          : snapshot.activeAgent === "antigravity"
+            ? "Antigravity"
+            : snapshot.activeAgent === "preview"
+              ? prefs.petName
+              : snapshot.activeAgent || prefs.petName;
+
+      statusText.textContent = snapshot.detail
+        ? `${agentLabel} · ${snapshot.detail}`
+        : `${agentLabel} · ${visualState}`;
+
+      if (snapshot.dnd) {
+        iconKey = "silent";
+        statusBox.classList.add("dnd");
+        borderColor = "#64748b";
+      } else if (snapshot.activeAgent === "antigravity" || snapshot.activeAgent === "gemini") {
+        iconKey = "gemini";
+      } else if (snapshot.activeAgent === "claude-code" || snapshot.activeAgent === "claude") {
+        iconKey = "claude";
+      }
+
+      if (!snapshot.dnd && visualState === "error") {
+        statusBox.classList.add("error");
+        borderColor = "#f87171";
+      } else if (!snapshot.dnd && visualState === "alert") {
+        statusBox.classList.add("alert");
+        borderColor = "#facc15";
+      }
+    } else if (showBannerNow) {
+      statusText.textContent = activeBanner.text;
+      iconKey = activeBanner.icon || "spark";
+      if (activeBanner.style === "water") {
+        statusBox.classList.add("water");
+        borderColor = "#38bdf8";
+      } else if (activeBanner.style === "warm") {
+        statusBox.classList.add("warm");
+        borderColor = "#facc15";
+      } else if (activeBanner.style === "dnd") {
+        statusBox.classList.add("dnd");
+        borderColor = "#64748b";
+      }
+    } else {
+      // Agent happy completion pill fallback
+      statusText.textContent = `${prefs.petName} · ${snapshot.detail || "Good job!"}`;
+      iconKey = "heart";
     }
 
     drawPixelStatusGraphics(iconKey, borderColor);
@@ -325,8 +345,11 @@
 
     if (theme && theme.renderMode === "procedural-32" && window.drawRetroCat) {
       const tick = Math.floor(tSec * (theme.states?.[state]?.fps || 5));
+      const flipRetro =
+        (state === "walk" && physState.facing < 0) ||
+        (state === "hang-side" && physState.clingingEdge === "left");
       ctx.save();
-      if (state === "walk" && physState.facing < 0) {
+      if (flipRetro) {
         ctx.translate(size, 0);
         ctx.scale(-1, 1);
       }
@@ -367,11 +390,26 @@
       case "sway":
         rot = Math.max(-0.18, Math.min(0.18, -physState.vx * 0.018)) + Math.sin(tSec * 5) * 0.04;
         break;
+      case "hang-sway":
+        rot = Math.sin(tSec * 2.6) * 0.045;
+        break;
       case "wobble":
         rot = Math.sin(tSec * 16) * 0.08;
         break;
       case "hop-hearts":
         dy = -Math.abs(Math.sin(tSec * 7.5)) * 7;
+        break;
+      case "eat-crunch":
+        dy = Math.sin(tSec * 14) * 1.6;
+        sy = 1 + Math.sin(tSec * 14) * 0.016;
+        break;
+      case "stretch-arch":
+        sx = 1 + 0.025 * Math.sin(tSec * 2.4);
+        sy = 1 - 0.015 * Math.sin(tSec * 2.4);
+        break;
+      case "belly-wiggle":
+        rot = Math.sin(tSec * 9) * 0.06;
+        dy = -Math.abs(Math.sin(tSec * 6)) * 3;
         break;
       case "type-tap":
         dy = Math.sin(tSec * 22) * 1.2;
@@ -392,14 +430,23 @@
         break;
     }
 
-    const flipX = state === "walk" && spec.facesRight && physState.facing < 0;
+    const flipX =
+      (state === "walk" && spec.facesRight && physState.facing < 0) ||
+      (state === "hang-side" && physState.clingingEdge === "left");
 
     ctx.save();
     ctx.imageSmoothingEnabled = !(theme?.pixelated !== false);
-    ctx.translate(size / 2 + dx, size + dy);
-    if (rot) ctx.rotate(rot);
-    ctx.scale(flipX ? -sx : sx, sy);
-    ctx.drawImage(img, -size / 2, -size, size, size);
+    if (state === "hang-top") {
+      ctx.translate(size / 2 + dx, dy);
+      if (rot) ctx.rotate(rot);
+      ctx.scale(flipX ? -sx : sx, sy);
+      ctx.drawImage(img, -size / 2, 0, size, size);
+    } else {
+      ctx.translate(size / 2 + dx, size + dy);
+      if (rot) ctx.rotate(rot);
+      ctx.scale(flipX ? -sx : sx, sy);
+      ctx.drawImage(img, -size / 2, -size, size, size);
+    }
     ctx.restore();
 
     drawMicroEffects(state, size, tSec);
@@ -450,6 +497,7 @@
     dragStartScreen = { x: e.screenX, y: e.screenY };
     lastScreen = { x: e.screenX, y: e.screenY };
     dragMoved = false;
+    dragStartedOnEdge = Boolean(physics.clingingEdge);
     physics.startDrag();
     canvas.classList.add("dragging");
     setClickThrough(false);
@@ -473,10 +521,33 @@
     }
     physics.endDrag();
     canvas.classList.remove("dragging");
+
     if (!dragMoved) {
-      physics.triggerPetReaction(2400);
-      spawnHearts();
+      if (dragStartedOnEdge) {
+        // Clicking Collar while hanging on a border gently drops it back to the taskbar
+        physics.dropFromTop();
+      } else {
+        const now = performance.now();
+        clickStreak = now - lastClickAt < 1200 ? clickStreak + 1 : 1;
+        lastClickAt = now;
+        if (clickStreak >= 3) {
+          clickStreak = 0;
+          physics.triggerPose("belly-rub", 3400);
+          spawnHearts();
+          showBanner("Purrrr~ belly rubs!", "heart", "", 3200);
+        } else {
+          physics.triggerPetReaction(2400);
+          spawnHearts();
+        }
+      }
+    } else if (physics.clingingEdge) {
+      const edgeMsg =
+        physics.clingingEdge === "top"
+          ? "Hanging out up here!"
+          : `Peeking from the ${physics.clingingEdge} edge!`;
+      showBanner(edgeMsg, "spark", "", 2800);
     }
+
     window.collarAPI.savePosition({ x: physics.x, y: physics.y });
   }
 
@@ -491,6 +562,35 @@
     e.preventDefault();
     window.collarAPI.openContextMenu();
   });
+
+  function handleDockAction(action, targetCenterX) {
+    const size = currentPetSize();
+    const targetX = Math.round(targetCenterX - size / 2);
+
+    if (action === "toggle-sleep") {
+      if (physics.sleepingInBed) {
+        physics.wakeFromBed(3200);
+        showBanner("Yaaawn~ Good morning!", "sun", "warm", 3600);
+      } else {
+        showBanner("Heading to my bed...", "spark", "", 2200);
+        physics.walkTo(targetX, () => {
+          physics.sleepInBed();
+          showBanner("Cozy nap time... zZz", "silent", "dnd", 3500);
+        });
+      }
+    } else if (action === "feed") {
+      physics.walkTo(targetX, () => {
+        physics.triggerPose("eat", 4000);
+        spawnHearts();
+        showBanner("Nom nom! Best kibble ever!", "heart", "", 4000);
+      });
+    } else if (action === "water") {
+      physics.walkTo(targetX, () => {
+        physics.triggerPose("drink", 4000);
+        showBanner("Refreshing! Stay hydrated too!", "water", "water", 4000);
+      });
+    }
+  }
 
   // Subscribe to live IPC updates from main process
   window.collarAPI.onSnapshot((next) => {
@@ -509,6 +609,7 @@
     physics.bottomOffset = prefs.bottomOffset ?? 6;
     physics.sleepAfterMs = (prefs.sleepAfterMinutes ?? 5) * 60 * 1000;
     physics.setRoamingEnabled(prefs.roamingEnabled !== false);
+    physics.setBorderClingEnabled(prefs.borderClingEnabled !== false);
     syncCanvasSize();
   });
 
@@ -518,10 +619,35 @@
   });
 
   window.collarAPI.onPetCommand((cmd) => {
-    if (cmd.type === "drop") physics.dropFromTop();
-    if (cmd.type === "pet") {
+    if (!cmd) return;
+    if (cmd.type === "drop") {
+      physics.dropFromTop();
+    } else if (cmd.type === "pet") {
       physics.triggerPetReaction(2600);
       spawnHearts();
+    } else if (cmd.type === "hang" && cmd.edge) {
+      physics.snapToEdge(cmd.edge);
+      showBanner(
+        cmd.edge === "top" ? "Hanging out up here!" : `Peeking from the ${cmd.edge} edge!`,
+        "spark",
+        "",
+        3000
+      );
+    } else if (cmd.type === "pose" && cmd.pose) {
+      physics.triggerPose(cmd.pose, cmd.durationMs || 3600);
+      if (cmd.pose === "belly-rub" || cmd.pose === "happy") spawnHearts();
+      if (cmd.text) showBanner(cmd.text, cmd.icon || "spark", cmd.style || "", cmd.durationMs || 3600);
+    } else if (cmd.type === "dock-action") {
+      handleDockAction(cmd.action, cmd.targetCenterX ?? 60);
+    }
+  });
+
+  window.collarAPI.onGreeting((g) => {
+    if (!g) return;
+    showBanner(g.text, g.icon || "spark", g.style || "", g.durationMs || 4800);
+    if (g.pose && !snapshot.isAgentBusy && !snapshot.dnd && !physics.sleepingInBed && !physics.clingingEdge) {
+      physics.triggerPose(g.pose, 2800);
+      if (g.pose === "happy") spawnHearts();
     }
   });
 
@@ -539,11 +665,16 @@
       dnd: snapshot.dnd,
     });
 
+    if (physState.sleepingInBed !== lastReportedSleeping) {
+      lastReportedSleeping = physState.sleepingInBed;
+      window.collarAPI.reportSleepingInBed(lastReportedSleeping);
+    }
+
     const visualState = resolveVisualState(physState);
     syncWindowPosition(physState.x, physState.y);
 
     renderSpriteFrame(visualState, physState, animTime);
-    updateStatusPill(visualState);
+    updateStatusPill(visualState, physState, now);
 
     requestAnimationFrame(frame);
   }

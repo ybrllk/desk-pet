@@ -10,6 +10,13 @@ const DEFAULT_PREFS = {
   dnd: false,
   statusPillEnabled: true,
   permissionBubblesEnabled: true,
+  openAtLogin: false,
+  dockEnabled: true,
+  bedStyle: "house", // "house" | "plush" | "castle"
+  dockX: null,
+  greetingsEnabled: true,
+  hydrationIntervalMinutes: 90,
+  borderClingEnabled: true,
   bottomOffset: 6,
   sleepAfterMinutes: 5,
   port: 47821,

@@ -2,7 +2,7 @@
   "id": "collar-cat",
   "name": "Collar (16-bit Black Cat)",
   "author": "ybrllk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "High-detail 16-bit pixel black cat with pale yellow-green eyes and signature chartreuse collar.",
   "renderMode": "sprites",
   "defaultSize": 168,
@@ -74,6 +74,46 @@
       "frames": ["sprites/mini.png"],
       "fps": 3,
       "microAnim": "peek-breathe"
+    },
+    "eat": {
+      "frames": ["sprites/eat.png"],
+      "fps": 6,
+      "microAnim": "eat-crunch"
+    },
+    "drink": {
+      "frames": ["sprites/drink.png"],
+      "fps": 6,
+      "microAnim": "eat-crunch"
+    },
+    "hang-top": {
+      "frames": ["sprites/hang-top.png"],
+      "fps": 4,
+      "microAnim": "hang-sway"
+    },
+    "hang-side": {
+      "frames": ["sprites/hang-side.png"],
+      "fps": 4,
+      "microAnim": "peek-breathe"
+    },
+    "stretch": {
+      "frames": ["sprites/stretch.png"],
+      "fps": 4,
+      "microAnim": "stretch-arch"
+    },
+    "loaf": {
+      "frames": ["sprites/loaf.png"],
+      "fps": 3,
+      "microAnim": "breathe"
+    },
+    "belly-rub": {
+      "frames": ["sprites/belly-rub.png"],
+      "fps": 6,
+      "microAnim": "belly-wiggle"
+    },
+    "box-sit": {
+      "frames": ["sprites/box-sit.png"],
+      "fps": 4,
+      "microAnim": "gentle-bob"
     }
   }
 }

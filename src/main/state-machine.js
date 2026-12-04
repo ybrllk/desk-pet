@@ -24,6 +24,14 @@ const VALID_STATES = new Set([
   "alert",
   "error",
   "mini",
+  "eat",
+  "drink",
+  "hang-top",
+  "hang-side",
+  "stretch",
+  "loaf",
+  "belly-rub",
+  "box-sit",
 ]);
 
 class CollarStateMachine extends EventEmitter {

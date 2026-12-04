@@ -9,8 +9,10 @@
 
 ## Features
 
-- **Smart Taskbar Roamer**: Walks, naps, grooms, lets you drag & throw with gravity, and click-to-pet (blep + hearts!). Automatically pauses wandering whenever an AI coding agent gets busy.
-- **12 Animated States + Edge-Peek Mini Mode**: `idle`, `walk`, `drag`, `falling`, `sleep`, `happy` (blep), `grooming`, `thinking`, `typing` (mini laptop), `juggling` (2+ subagents), `alert` (permission), `error`, plus double-click `mini` edge-peek mode.
+- **Smart Taskbar Roamer & Magnetic Border Cling**: Walks, loafs, sits in cardboard boxes, naps, grooms, lets you drag & throw with gravity, click-to-pet (blep + hearts, 3× click for belly rubs!), and **drag onto the Top, Left, or Right screen border** to hang/peek with paws over the edge. Automatically pauses roaming whenever an AI coding agent gets busy.
+- **Cozy Corner Dock (3 Selectable Beds + Bowls)**: Draggable taskbar furniture strip featuring your choice of **Cozy Cat House**, **Plush Round Bed**, or **Cardboard Castle** (click to send Collar to sleep or wake up with a big stretch & yawn) plus **Food** and **Water** bowls.
+- **21 Animated States**: `idle`, `walk`, `drag`, `falling`, `sleep`, `happy` (blep), `grooming`, `eat`, `drink`, `stretch`, `loaf`, `belly-rub`, `box-sit`, `hang-top`, `hang-side`, `mini`, `thinking`, `typing` (mini laptop), `juggling` (2+ subagents), `alert`, and `error`.
+- **Smart Pixel Greetings & Launch on Startup**: Pixel-art speech box with 16×16 icons (`Gemini`, `Claude`, `Silent/DND`, `Sun`, `Water`, `Heart`), time-of-day greetings, configurable hydration nudges, uptime milestones (`"You've been up for 5 hours — good job!"`), and a 1-click **Launch on Startup** toggle in Settings & Tray.
 - **Claude Code & Antigravity Integration**:
   - **Claude Code**: Live status reactions + stacked floating **Permission Bubbles** (`Ctrl+Shift+Y` Allow / `Ctrl+Shift+N` Deny).
   - **Antigravity CLI**: Live state reactions (`PreInvocation`, `PostToolUse`, `PostInvocation`, `Stop`), keeping Antigravity's native permission menu clean.

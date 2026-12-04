@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Collar Cozy Corner</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    #dock {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 6px 2px;
+      cursor: grab;
+    }
+    #dock.dragging { cursor: grabbing; }
+    .prop-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 110ms ease;
+    }
+    .prop-btn:hover { transform: translateY(-2px); }
+    .prop-btn:active { transform: translateY(1px); }
+    .prop-btn img {
+      display: block;
+      image-rendering: pixelated;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+    #bed-img { width: 84px; height: 84px; }
+    #food-img, #water-img { width: 52px; height: 52px; }
+    .tip {
+      position: absolute;
+      bottom: calc(100% - 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 6px;
+      background: #14161f;
+      color: #ccf735;
+      border: 1px solid #ccf735;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 120ms ease;
+    }
+    .prop-btn:hover .tip { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="dock" title="Drag to move Cozy Corner along the taskbar">
+    <button class="prop-btn" id="btn-bed">
+      <span class="tip" id="bed-tip">Sleep</span>
+      <img id="bed-img" src="../../assets/furniture/bed-house.png" alt="Cat Bed" />
+    </button>
+    <button class="prop-btn" id="btn-food">
+      <span class="tip">Feed</span>
+      <img id="food-img" src="../../assets/furniture/bowl-food.png" alt="Food Bowl" />
+    </button>
+    <button class="prop-btn" id="btn-water">
+      <span class="tip">Water</span>
+      <img id="water-img" src="../../assets/furniture/bowl-water.png" alt="Water Bowl" />
+    </button>
+  </div>
+
+  <script>
+    const dock = document.getElementById("dock");
+    const bedImg = document.getElementById("bed-img");
+    const bedTip = document.getElementById("bed-tip");
+
+    const BED_SRC = {
+      house: "../../assets/furniture/bed-house.png",
+      plush: "../../assets/furniture/bed-plush.png",
+      castle: "../../assets/furniture/bed-castle.png",
+    };
+
+    let sleeping = false;
+    let draggingDock = false;
+    let dragMoved = false;
+    let dragStartX = 0;
+    let startWinX = 0;
+
+    function syncBed(style) {
+      bedImg.src = BED_SRC[style] || BED_SRC.house;
+    }
+
+    function syncSleeping(isSleeping) {
+      sleeping = Boolean(isSleeping);
+      bedTip.textContent = sleeping ? "Wake Up" : "Sleep";
+    }
+
+    // Horizontal drag anywhere on the dock to slide it along the taskbar
+    dock.addEventListener("pointerdown", (e) => {
+      if (e.button === 2) {
+        e.preventDefault();
+        window.collarAPI.openContextMenu();
+        return;
+      }
+      if (e.button !== 0) return;
+      draggingDock = true;
+      dragMoved = false;
+      dragStartX = e.screenX;
+      startWinX = window.screenX;
+      dock.setPointerCapture(e.pointerId);
+      dock.classList.add("dragging");
+    });
+
+    dock.addEventListener("pointermove", (e) => {
+      if (!draggingDock) return;
+      const dx = e.screenX - dragStartX;
+      if (Math.abs(dx) > 6) {
+        dragMoved = true;
+        window.collarAPI.moveDockX(startWinX + dx);
+      }
+    });
+
+    function endDockDrag(e) {
+      if (!draggingDock) return;
+      draggingDock = false;
+      dock.classList.remove("dragging");
+      if (e && e.pointerId !== undefined && dock.hasPointerCapture(e.pointerId)) {
+        dock.releasePointerCapture(e.pointerId);
+      }
+    }
+    dock.addEventListener("pointerup", endDockDrag);
+    dock.addEventListener("pointercancel", endDockDrag);
+
+    dock.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      window.collarAPI.openContextMenu();
+    });
+
+    document.getElementById("btn-bed").addEventListener("click", () => {
+      if (dragMoved) return;
+      window.collarAPI.sendDockAction({ action: "toggle-sleep", offsetX: 42 });
+    });
+
+    document.getElementById("btn-food").addEventListener("click", () => {
+      if (dragMoved) return;
+      window.collarAPI.sendDockAction({ action: "feed", offsetX: 116 });
+    });
+
+    document.getElementById("btn-water").addEventListener("click", () => {
+      if (dragMoved) return;
+      window.collarAPI.sendDockAction({ action: "water", offsetX: 172 });
+    });
+
+    window.collarAPI.onPrefsChanged((payload) => {
+      if (payload?.prefs) syncBed(payload.prefs.bedStyle);
+    });
+
+    window.collarAPI.onDockState((st) => {
+      if (st && typeof st.sleeping === "boolean") syncSleeping(st.sleeping);
+    });
+
+    window.collarAPI.getBootstrap().then((boot) => {
+      if (boot?.prefs) syncBed(boot.prefs.bedStyle);
+      if (typeof boot?.sleepingInBed === "boolean") syncSleeping(boot.sleepingInBed);
+    });
+  </script>
+</body>
+</html>

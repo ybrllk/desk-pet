@@ -17,7 +17,7 @@
     #pet-anchor {
       position: fixed;
       left: 50%;
-      bottom: 0;
+      top: 60px;
       transform: translateX(-50%);
       pointer-events: none;
     }
@@ -32,6 +32,11 @@
       opacity: 0;
       transition: opacity 150ms ease;
       pointer-events: none;
+    }
+    #status-pill.below {
+      bottom: auto;
+      top: calc(100% + 2px);
+      flex-direction: column-reverse;
     }
     #status-pill.visible {
       opacity: 1;
@@ -55,11 +60,12 @@
       font-weight: 700;
       letter-spacing: -0.01em;
       white-space: nowrap;
-      max-width: 264px;
+      max-width: 280px;
       image-rendering: pixelated;
     }
     #status-box.dnd { border-color: #64748b; }
-    #status-box.alert { border-color: #facc15; }
+    #status-box.alert, #status-box.warm { border-color: #facc15; }
+    #status-box.water { border-color: #38bdf8; }
     #status-box.error { border-color: #f87171; }
     #status-icon {
       width: 16px;
@@ -76,6 +82,11 @@
       height: 6px;
       margin-top: -1px;
       image-rendering: pixelated;
+    }
+    #status-pill.below #status-tail {
+      margin-top: 0;
+      margin-bottom: -1px;
+      transform: scaleY(-1);
     }
     #pet-canvas {
       display: block;

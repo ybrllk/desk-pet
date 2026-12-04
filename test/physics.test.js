@@ -27,15 +27,13 @@ test("Smart Pause immediately stops roaming when AI agent becomes busy", () => {
   const phys = new RoamerPhysics({
     bounds: { x: 0, y: 0, width: 1200, height: 700 },
     petSize: 160,
-    random: () => 0.1, // always chooses walk
+    random: () => 0.1,
   });
 
-  // Advance until walking starts
   for (let i = 0; i < 200; i++) phys.step(16.67, { isAgentBusy: false });
   assert.equal(phys.getState().locomotion, "walk");
   const posBeforeBusy = phys.getState().x;
 
-  // Agent becomes busy -> Collar pauses walking immediately
   const busyState = phys.step(16.67, { isAgentBusy: true });
   assert.equal(busyState.locomotion, "idle");
   assert.equal(busyState.vx, 0);
@@ -56,4 +54,61 @@ test("transitions to sleep after idle timeout and wakes on pet reaction", () => 
   phys.triggerPetReaction(2000);
   const awake = phys.step(16.67, { isAgentBusy: false });
   assert.equal(awake.locomotion, "happy");
+});
+
+test("snaps magnetically to top, left, and right screen borders when dragged near edge", () => {
+  const phys = new RoamerPhysics({
+    bounds: { x: 0, y: 0, width: 1200, height: 700 },
+    petSize: 160,
+    borderClingEnabled: true,
+  });
+
+  phys.startDrag();
+  phys.moveDrag(500, 10, 0, -5);
+  phys.endDrag();
+  assert.equal(phys.getState().clingingEdge, "top");
+  assert.equal(phys.getState().locomotion, "hang-top");
+  assert.equal(phys.getState().y, 0);
+
+  phys.startDrag();
+  phys.moveDrag(1040, 220, 5, 0);
+  phys.endDrag();
+  assert.equal(phys.getState().clingingEdge, "right");
+  assert.equal(phys.getState().locomotion, "hang-side");
+  assert.equal(phys.getState().x, phys.maxX());
+
+  phys.startDrag();
+  phys.moveDrag(5, 220, -5, 0);
+  phys.endDrag();
+  assert.equal(phys.getState().clingingEdge, "left");
+  assert.equal(phys.getState().locomotion, "hang-side");
+  assert.equal(phys.getState().x, 0);
+});
+
+test("walks to Cozy Corner bed, sleeps in bed, and wakes with a stretch", () => {
+  const phys = new RoamerPhysics({
+    bounds: { x: 0, y: 0, width: 1200, height: 700 },
+    petSize: 160,
+    x: 400,
+  });
+
+  let arrived = false;
+  phys.walkTo(60, () => {
+    arrived = true;
+    phys.sleepInBed();
+  });
+
+  for (let i = 0; i < 200 && !arrived; i++) {
+    phys.step(16.67, { isAgentBusy: false });
+  }
+
+  assert.equal(arrived, true);
+  assert.equal(phys.getState().x, 60);
+  assert.equal(phys.getState().sleepingInBed, true);
+  assert.equal(phys.getState().locomotion, "sleep");
+
+  phys.wakeFromBed(3000);
+  const awake = phys.step(16.67, { isAgentBusy: false });
+  assert.equal(awake.sleepingInBed, false);
+  assert.equal(awake.locomotion, "stretch");
 });

@@ -2,7 +2,7 @@
   "id": "retro-pixel",
   "name": "Retro Chibi (32x32 Procedural)",
   "author": "ybrllk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Crisp 32x32 pixel-exact retro chibi black cat rendered directly on canvas with Draft 1's palette.",
   "renderMode": "procedural-32",
   "defaultSize": 144,
@@ -33,6 +33,14 @@
     "juggling": { "fps": 6 },
     "alert": { "fps": 6 },
     "error": { "fps": 6 },
-    "mini": { "fps": 3 }
+    "mini": { "fps": 3 },
+    "eat": { "fps": 6 },
+    "drink": { "fps": 6 },
+    "hang-top": { "fps": 4 },
+    "hang-side": { "fps": 4 },
+    "stretch": { "fps": 4 },
+    "loaf": { "fps": 3 },
+    "belly-rub": { "fps": 6 },
+    "box-sit": { "fps": 4 }
   }
 }

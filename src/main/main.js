@@ -9,11 +9,14 @@ const {
   ipcMain,
   globalShortcut,
   nativeImage,
+  powerMonitor,
   shell,
 } = require("electron");
 
 const { CollarStateMachine } = require("./state-machine");
 const { CollarServer } = require("./server");
+const { CollarGreetings } = require("./greetings");
+const { syncLoginItem, getLoginItemStatus } = require("./startup");
 const { readPrefs, writePrefs } = require("./prefs");
 const { discoverThemes } = require("./themes");
 const {
@@ -28,6 +31,8 @@ const {
 const APP_ROOT = path.resolve(__dirname, "..", "..");
 const BUILTIN_THEMES_DIR = path.join(APP_ROOT, "themes");
 const PRELOAD_PATH = path.join(APP_ROOT, "src", "preload", "preload.js");
+const DOCK_WIDTH = 216;
+const DOCK_HEIGHT = 104;
 
 let prefsPath = null;
 let userThemesDir = null;
@@ -35,13 +40,18 @@ let prefs = null;
 let themes = [];
 let stateMachine = null;
 let server = null;
+let greetings = null;
 
 let petWindow = null;
+let dockWindow = null;
 let bubbleWindow = null;
 let settingsWindow = null;
 let tray = null;
 let pruneTimer = null;
+let greetingTimer = null;
 let hotkeysRegistered = false;
+let sleepingInBed = false;
+let prevAgentState = "idle";
 
 function getIconPath(name) {
   return path.join(APP_ROOT, "assets", "icons", name);
@@ -65,11 +75,42 @@ function getActiveTheme() {
 }
 
 function broadcast(channel, payload) {
-  for (const win of [petWindow, bubbleWindow, settingsWindow]) {
+  for (const win of [petWindow, dockWindow, bubbleWindow, settingsWindow]) {
     if (win && !win.isDestroyed()) {
       win.webContents.send(channel, payload);
     }
   }
+}
+
+function sendPetCommand(cmd) {
+  if (petWindow && !petWindow.isDestroyed()) {
+    petWindow.webContents.send("collar:pet-command", cmd);
+  }
+}
+
+function dispatchGreeting(payload) {
+  if (!payload || !petWindow || petWindow.isDestroyed()) return;
+  petWindow.webContents.send("collar:greeting", payload);
+}
+
+function getDockPosition() {
+  const wa = getWorkArea();
+  const minX = wa.x + 8;
+  const maxX = Math.max(minX, wa.x + wa.width - DOCK_WIDTH - 8);
+  const rawX = typeof prefs.dockX === "number" ? prefs.dockX : wa.x + 24;
+  const x = Math.round(Math.max(minX, Math.min(maxX, rawX)));
+  const y = Math.round(wa.y + wa.height - DOCK_HEIGHT + 4);
+  return { x, y, width: DOCK_WIDTH, height: DOCK_HEIGHT };
+}
+
+function syncDockWindow() {
+  if (!dockWindow || dockWindow.isDestroyed()) return;
+  if (!prefs.dockEnabled) {
+    dockWindow.hide();
+    return;
+  }
+  dockWindow.setBounds(getDockPosition());
+  dockWindow.showInactive();
 }
 
 function updatePermissionHotkeys() {
@@ -96,7 +137,6 @@ function resolvePermissionById(id, decision) {
     syncBubbleWindow();
     return true;
   }
-  // Demo permission fallback (not backed by a live hook HTTP waiter)
   if (stateMachine.resolvePendingPermission(id)) {
     if (decision === "allow") {
       stateMachine.ingestEvent({
@@ -151,10 +191,11 @@ function computePetWindowDimensions() {
       ? theme?.miniSize || 124
       : theme?.defaultSize || 168;
   const petSize = Math.round(base * (prefs.scale || 1.0));
-  const winW = Math.max(288, petSize + 112);
-  const padTop = 58;
-  const winH = petSize + padTop;
-  return { petSize, winW, winH, padTop };
+  const winW = Math.max(300, petSize + 124);
+  const padTop = 60;
+  const padBottom = 60;
+  const winH = petSize + padTop + padBottom;
+  return { petSize, winW, winH, padTop, padBottom };
 }
 
 function createPetWindow() {
@@ -208,6 +249,47 @@ function createPetWindow() {
   });
 }
 
+function createDockWindow() {
+  const pos = getDockPosition();
+  dockWindow = new BrowserWindow({
+    x: pos.x,
+    y: pos.y,
+    width: pos.width,
+    height: pos.height,
+    transparent: true,
+    frame: false,
+    thickFrame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    hasShadow: false,
+    focusable: false,
+    show: Boolean(prefs.dockEnabled),
+    backgroundColor: "#00000000",
+    webPreferences: {
+      preload: PRELOAD_PATH,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (process.platform === "darwin") {
+    dockWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    dockWindow.setAlwaysOnTop(true, "floating");
+  } else {
+    dockWindow.setAlwaysOnTop(true, "pop-up-menu");
+  }
+
+  dockWindow.loadFile(path.join(APP_ROOT, "src", "renderer", "dock.html"));
+  dockWindow.on("closed", () => {
+    dockWindow = null;
+  });
+}
+
 function createBubbleWindow() {
   const wa = getWorkArea();
   bubbleWindow = new BrowserWindow({
@@ -251,10 +333,10 @@ function openSettingsWindow() {
   }
 
   settingsWindow = new BrowserWindow({
-    width: 680,
-    height: 620,
-    minWidth: 520,
-    minHeight: 480,
+    width: 740,
+    height: 690,
+    minWidth: 540,
+    minHeight: 520,
     title: `${prefs.petName} — Settings`,
     backgroundColor: "#14161f",
     icon: getIconPath(process.platform === "win32" ? "icon.ico" : "icon.png"),
@@ -272,6 +354,13 @@ function openSettingsWindow() {
   });
 }
 
+function triggerDockAction(action, offsetX = 42) {
+  const wa = getWorkArea();
+  const dockPos = getDockPosition();
+  const targetCenterX = dockPos.x - wa.x + offsetX;
+  sendPetCommand({ type: "dock-action", action, targetCenterX });
+}
+
 function buildContextMenu() {
   const ccStatus = getClaudeHookStatus();
   const agyStatus = getAntigravityHookStatus();
@@ -280,24 +369,46 @@ function buildContextMenu() {
     { label: `${prefs.petName} (port ${server ? server.port : prefs.port})`, enabled: false },
     { type: "separator" },
     {
-      label: "Settings & State Tester...",
+      label: "Settings & Animation Tester...",
       click: () => openSettingsWindow(),
     },
     {
       label: "Pet / Blep!",
-      click: () => {
-        if (petWindow && !petWindow.isDestroyed()) {
-          petWindow.webContents.send("collar:pet-command", { type: "pet" });
-        }
-      },
+      click: () => sendPetCommand({ type: "pet" }),
     },
     {
-      label: "Drop from Top",
-      click: () => {
-        if (petWindow && !petWindow.isDestroyed()) {
-          petWindow.webContents.send("collar:pet-command", { type: "drop" });
-        }
-      },
+      label: "Care & Cozy Corner",
+      submenu: [
+        {
+          label: sleepingInBed ? "Wake Up from Bed" : "Send to Bed (Sleep)",
+          click: () => triggerDockAction("toggle-sleep", 42),
+        },
+        {
+          label: "Feed Kibble",
+          click: () => triggerDockAction("feed", 116),
+        },
+        {
+          label: "Give Water",
+          click: () => triggerDockAction("water", 172),
+        },
+        { type: "separator" },
+        {
+          label: "Show Cozy Corner Dock",
+          type: "checkbox",
+          checked: prefs.dockEnabled,
+          click: (item) => applyPrefsPatch({ dockEnabled: item.checked }),
+        },
+      ],
+    },
+    {
+      label: "Hang on Screen Border",
+      submenu: [
+        { label: "Hang from Top Edge", click: () => sendPetCommand({ type: "hang", edge: "top" }) },
+        { label: "Peek from Left Edge", click: () => sendPetCommand({ type: "hang", edge: "left" }) },
+        { label: "Peek from Right Edge", click: () => sendPetCommand({ type: "hang", edge: "right" }) },
+        { type: "separator" },
+        { label: "Drop Back to Taskbar", click: () => sendPetCommand({ type: "drop" }) },
+      ],
     },
     { type: "separator" },
     {
@@ -313,10 +424,16 @@ function buildContextMenu() {
       click: (item) => applyPrefsPatch({ miniMode: item.checked }),
     },
     {
-      label: "Do Not Disturb (Sleep)",
+      label: "Do Not Disturb (Silent)",
       type: "checkbox",
       checked: prefs.dnd,
       click: (item) => applyPrefsPatch({ dnd: item.checked }),
+    },
+    {
+      label: "Launch on Startup",
+      type: "checkbox",
+      checked: prefs.openAtLogin,
+      click: (item) => applyPrefsPatch({ openAtLogin: item.checked }),
     },
     { type: "separator" },
     {
@@ -354,7 +471,6 @@ function buildContextMenu() {
 
 function refreshTrayMenu() {
   if (!tray) return;
-  // Defer menu rebuild slightly so Windows finishes closing the current tray menu first
   setImmediate(() => {
     if (!tray) return;
     tray.setToolTip(`${prefs.petName} — Desktop Pet`);
@@ -371,10 +487,17 @@ function createTray() {
 }
 
 function applyPrefsPatch(patch) {
+  const prevOpenAtLogin = prefs.openAtLogin;
   prefs = writePrefs(prefsPath, { ...prefs, ...patch });
+
+  if (typeof patch.openAtLogin === "boolean" && patch.openAtLogin !== prevOpenAtLogin) {
+    syncLoginItem(app, prefs.openAtLogin, APP_ROOT);
+  }
+
   stateMachine.setDnd(prefs.dnd);
   stateMachine.setMiniMode(prefs.miniMode);
   reloadThemes();
+  syncDockWindow();
   refreshTrayMenu();
   syncBubbleWindow();
   broadcast("collar:prefs-changed", {
@@ -393,6 +516,7 @@ function registerIpc() {
     snapshot: stateMachine.getSnapshot(),
     workArea: getWorkArea(),
     port: server ? server.port : prefs.port,
+    sleepingInBed,
     hooks: {
       claude: getClaudeHookStatus(),
       antigravity: getAntigravityHookStatus(),
@@ -416,6 +540,29 @@ function registerIpc() {
     }
   });
 
+  ipcMain.on("collar:sleeping-in-bed", (_event, isSleeping) => {
+    sleepingInBed = Boolean(isSleeping);
+    broadcast("collar:dock-state", { sleeping: sleepingInBed });
+    refreshTrayMenu();
+  });
+
+  ipcMain.on("collar:dock-action", (_event, payload) => {
+    if (!payload) return;
+    triggerDockAction(payload.action, payload.offsetX ?? 42);
+  });
+
+  ipcMain.on("collar:move-dock-x", (_event, rawX) => {
+    if (typeof rawX !== "number" || !Number.isFinite(rawX)) return;
+    const wa = getWorkArea();
+    const minX = wa.x + 8;
+    const maxX = Math.max(minX, wa.x + wa.width - DOCK_WIDTH - 8);
+    const clamped = Math.round(Math.max(minX, Math.min(maxX, rawX)));
+    prefs = writePrefs(prefsPath, { ...prefs, dockX: clamped });
+    if (dockWindow && !dockWindow.isDestroyed()) {
+      dockWindow.setBounds(getDockPosition());
+    }
+  });
+
   ipcMain.on("collar:open-context-menu", () => {
     if (petWindow && !petWindow.isDestroyed()) {
       const menu = buildContextMenu();
@@ -429,17 +576,54 @@ function registerIpc() {
 
   ipcMain.on("collar:save-position", (_event, pos) => {
     if (pos && typeof pos.x === "number" && typeof pos.y === "number") {
-      prefs = writePrefs(prefsPath, { ...prefs, lastPosition: { x: Math.round(pos.x), y: Math.round(pos.y) } });
+      prefs = writePrefs(prefsPath, {
+        ...prefs,
+        lastPosition: { x: Math.round(pos.x), y: Math.round(pos.y) },
+      });
     }
   });
 
   ipcMain.handle("collar:toggle-mini-mode", () => applyPrefsPatch({ miniMode: !prefs.miniMode }));
-
   ipcMain.handle("collar:update-prefs", (_event, patch) => applyPrefsPatch(patch));
 
   ipcMain.handle("collar:set-preview-state", (_event, state) => {
-    stateMachine.setManualPreview(state || null, state ? 0 : 0);
+    stateMachine.setManualPreview(state || null, 0);
     return stateMachine.getSnapshot();
+  });
+
+  ipcMain.handle("collar:send-pet-command", (_event, cmd) => {
+    if (cmd && cmd.type === "dock-action") {
+      triggerDockAction(cmd.action, cmd.offsetX ?? 42);
+    } else if (cmd) {
+      sendPetCommand(cmd);
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle("collar:trigger-greeting", (_event, kind) => {
+    let payload;
+    if (kind === "morning") payload = greetings.getLaunchGreeting();
+    else if (kind === "welcome") payload = greetings.getWelcomeBackGreeting();
+    else if (kind === "uptime") {
+      payload = {
+        text: "You've been up for 5 hours — good job! Take a stretch!",
+        icon: "sun",
+        style: "warm",
+        pose: "stretch",
+        durationMs: 5500,
+      };
+    } else if (kind === "hydrate") {
+      payload = {
+        text: "Stay hydrated! Take a sip of water!",
+        icon: "water",
+        style: "water",
+        durationMs: 5000,
+      };
+    } else {
+      payload = greetings.getTaskCompleteCheer();
+    }
+    dispatchGreeting(payload);
+    return payload;
   });
 
   ipcMain.handle("collar:get-hook-statuses", () => ({
@@ -505,13 +689,30 @@ if (!gotLock) {
     fs.mkdirSync(userThemesDir, { recursive: true });
 
     prefs = readPrefs(prefsPath);
+    // Sync persisted openAtLogin with actual OS login-item state if supported
+    const actualLogin = getLoginItemStatus(app, APP_ROOT);
+    if (prefs.openAtLogin && !actualLogin) {
+      syncLoginItem(app, true, APP_ROOT);
+    }
+
     reloadThemes();
+    greetings = new CollarGreetings();
 
     stateMachine = new CollarStateMachine();
     stateMachine.setDnd(prefs.dnd);
     stateMachine.setMiniMode(prefs.miniMode);
     stateMachine.on("change", (snap) => {
       broadcast("collar:snapshot", snap);
+      if (
+        prefs.greetingsEnabled &&
+        !prefs.dnd &&
+        prevAgentState !== "happy" &&
+        snap.state === "happy" &&
+        !snap.isManualPreview
+      ) {
+        dispatchGreeting(greetings.getTaskCompleteCheer());
+      }
+      prevAgentState = snap.state;
     });
 
     server = new CollarServer({
@@ -531,29 +732,54 @@ if (!gotLock) {
     }
 
     registerIpc();
+    createDockWindow();
     createPetWindow();
     createBubbleWindow();
     createTray();
+
+    // Launch greeting shortly after pet finishes rendering
+    setTimeout(() => {
+      if (prefs.greetingsEnabled && !prefs.dnd) {
+        dispatchGreeting(greetings.getLaunchGreeting());
+      }
+    }, 1200);
+
+    powerMonitor.on("resume", () => {
+      if (prefs.greetingsEnabled && !prefs.dnd) {
+        setTimeout(() => dispatchGreeting(greetings.getWelcomeBackGreeting()), 1500);
+      }
+    });
 
     screen.on("display-metrics-changed", () => {
       const wa = getWorkArea();
       if (petWindow && !petWindow.isDestroyed()) {
         petWindow.webContents.send("collar:display-metrics", wa);
       }
+      syncDockWindow();
       syncBubbleWindow();
     });
 
     pruneTimer = setInterval(() => stateMachine.prune(), 1000);
+    greetingTimer = setInterval(() => {
+      const snap = stateMachine.getSnapshot();
+      const due = greetings.tick({
+        enabled: prefs.greetingsEnabled,
+        dnd: prefs.dnd,
+        isAgentBusy: snap.isAgentBusy,
+        hydrationIntervalMinutes: prefs.hydrationIntervalMinutes,
+      });
+      if (due) dispatchGreeting(due);
+    }, 30000);
   });
 
   app.on("before-quit", async () => {
     if (pruneTimer) clearInterval(pruneTimer);
+    if (greetingTimer) clearInterval(greetingTimer);
     globalShortcut.unregisterAll();
     if (server) await server.stop();
   });
 
   app.on("window-all-closed", (e) => {
-    // Keep alive in system tray
     e.preventDefault();
   });
 }

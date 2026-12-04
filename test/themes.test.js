@@ -1,10 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
 const path = require("path");
 const { discoverThemes } = require("../src/main/themes");
 
-test("discovers built-in collar-cat and retro-pixel themes with all sprite files present", () => {
-  const themesDir = path.resolve(__dirname, "..", "themes");
+test("discovers built-in collar-cat and retro-pixel themes with all 21 states and 5 furniture PNGs present", () => {
+  const rootDir = path.resolve(__dirname, "..");
+  const themesDir = path.join(rootDir, "themes");
   const themes = discoverThemes(themesDir, null);
   const ids = themes.map((t) => t.id);
 
@@ -15,6 +17,7 @@ test("discovers built-in collar-cat and retro-pixel themes with all sprite files
   const expectedStates = [
     "idle", "walk", "drag", "falling", "sleep", "happy",
     "grooming", "thinking", "typing", "juggling", "alert", "error", "mini",
+    "eat", "drink", "hang-top", "hang-side", "stretch", "loaf", "belly-rub", "box-sit",
   ];
 
   for (const state of expectedStates) {
@@ -23,5 +26,10 @@ test("discovers built-in collar-cat and retro-pixel themes with all sprite files
     for (const frame of collarTheme.states[state].frames) {
       assert.equal(frame.exists, true, `missing sprite file ${frame.abs}`);
     }
+  }
+
+  for (const prop of ["bed-house.png", "bed-plush.png", "bed-castle.png", "bowl-food.png", "bowl-water.png"]) {
+    const p = path.join(rootDir, "assets", "furniture", prop);
+    assert.equal(fs.existsSync(p), true, `missing furniture asset ${p}`);
   }
 });
