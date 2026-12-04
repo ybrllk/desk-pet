@@ -17,7 +17,7 @@
     "uninstall:antigravity-hooks": "node src/hooks/cli.js uninstall antigravity"
   },
   "devDependencies": {
-    "electron": "^35.1.5",
+    "electron": "^45.6.0",
     "electron-builder": "^26.0.12"
   },
   "build": {
