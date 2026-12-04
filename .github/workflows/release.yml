@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build Windows NSIS installers
-        run: npm run build:win
+        run: npm run build:win -- --publish never
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
         with:
@@ -53,7 +53,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build macOS DMG
-        run: npm run build:mac
+        run: npm run build:mac -- --publish never
       - name: Upload macOS installer
         uses: actions/upload-artifact@v4
         with:
