@@ -41,7 +41,8 @@ When you turn on **AI Coding Hooks** (via **Tray → AI Coding Hooks** or **Sett
 
 ### Option A: Regular Users (Single Installer — No Git or Node.js Needed)
 Download the single installer directly from **[GitHub Releases](https://github.com/ybrllk/desk-pet/releases/latest)** and double-click it:
-- **Windows (most PCs)**: `Collar-Setup-<version>-x64.exe` *(or `-arm64.exe` for ARM Windows laptops)*
+- **Windows (most PCs)**: `Collar-Setup-<version>-x64.exe` *(or `-arm64.exe` for ARM Windows laptops)*<img width="1343" height="444" alt="image" src="https://github.com/user-attachments/assets/64d2d321-99f8-4ead-8f77-448c22ecdc5f" />
+
 - **macOS**: `Collar-<version>-arm64.dmg`
 
 **Building the single installer yourself:**
